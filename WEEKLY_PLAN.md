@@ -108,6 +108,8 @@ No planned work was done this week. 2.1 had already been built on 14 Nov; 2.2-2.
 - [x] 2.4 `ForecastPanel`: every state at one minimum height, values line with UV, attribution (2 h)
 - [x] 2.4 Add-area sheet (1 h) *(Accept 1-7 checked on the phone Sat 28 Nov over adb; 32/32 JVM tests green)*
 
+- [x] *(unplanned, Sat 28 Nov)* Place search in Lebanon only, with Lebanese spellings and extra places (Spec 2 decision 14, ~4 h): `countryCode=LB`, 7,619 spellings from GeoNames, a sound-alike match, 16 OpenStreetMap places, `tools/build_place_data.py`
+
 **Done when:**
 - The midterm is presented and 2.1 is ticked.
 - "Faraya" makes you pick (Guinea is listed first), and "zzqx" shows the Empty text.
