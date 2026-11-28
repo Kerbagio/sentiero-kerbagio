@@ -130,7 +130,7 @@ No planned work was done this week. 2.1 had already been built on 14 Nov; 2.2-2.
 - [x] 2.6 MarkDoneViewModel (draft, `hasChanges`, double-tap guard) + tests ×3 (2 h)
 - [x] 2.6 MarkDoneSheet + the discard gate (2 h)
 - [x] 2.6 Both hosts (pinned button on detail, row button on Upcoming) + Undo snackbar (1 h) *(Accept 1-7 checked on the phone Sat 28 Nov; found and fixed: Back skipped the discard dialog; RoomTripRepositoryTest 5/5 on the phone, 53/53 JVM tests)*
-- [ ] 2.7 Delete hike: ⋮ menu, confirmation dialog, cascade, `Deleted` state, cascade test; tag `p1-complete` (2 h)
+- [x] 2.7 Delete hike: ⋮ menu, confirmation dialog, cascade, `Deleted` state, cascade test; tag `p1-complete` (2 h) *(Accept 1-3 checked on the phone Sat 28 Nov; TripDaoTest 6/6)*
 - [ ] 2.8 Suggestion chips (P2) (4 h)
 
 **Done when:**
