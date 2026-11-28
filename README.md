@@ -14,7 +14,7 @@ The demonstrated feature: **create a hike, complete its packing items, and see t
 - **Upcoming:** hikes sorted by date, each with its packing progress. Tap one to open it.
 - **Saved on the phone:** hikes and ticks are stored in a Room (SQLite) database, so they survive closing or force-stopping the app. Only the area search and the forecast need internet.
 - Since the midterm: you can add your own items, and delete items with Undo.
-- **Completed tab (the trail journal):** a bottom bar switches between Upcoming and Completed. Completed lists finished hikes, newest first, with two lines of notes and what you forgot ("Forgot: Headlamp +2 more"). A completed hike opens read-only in journal mode. From a hike's date on, its Upcoming row shows **Mark as done** instead of the packing progress (the Mark-as-done sheet comes next).
+- **Completed tab (the trail journal):** a bottom bar switches between Upcoming and Completed. Completed lists finished hikes, newest first, with two lines of notes and what you forgot ("Forgot: Headlamp +2 more"). A completed hike opens read-only in journal mode. From a hike's date on, its Upcoming row and its detail screen show **Mark as done**: a sheet asks "How did it go?", takes your notes and what you forgot, and saves it all to the journal in one step, with Undo. Closing the sheet with unsaved notes asks "Discard your notes?" first.
 - **Area (optional)** on the New hike form: type a village or town, tap Search, and pick the right match from Open-Meteo's place search (for example "Bsharri, North Lebanon"). The search covers Lebanon only and understands how Lebanese names are really written: it tries what you typed, then the known spelling of 7,619 variants ("Bcharre", "Becharre" or "Besherri" find Bsharri; "Baskinta" finds Beskinta; "Jbeil" finds Byblos), then a sound-alike match for spellings in no list ("Beskenta" finds Beskinta). Places Open-Meteo doesn't list, like Laqlouq, Jeita or Qadisha Valley, come from a small built-in list with coordinates and get a forecast like any other area. The hike saves the area for its forecast. Without a pick, the hike still saves, just without an area. Offline, the field shows "Couldn't search right now." with Retry.
 - **Forecast panel** on the hike detail: for a hike with an area dated within the next 16 days, it shows the day's forecast from Open-Meteo ("1° to 6° · Rain 31% · Wind 12 km/h · UV 3"). A hike without an area offers **Add area**. A hike further out says when the forecast becomes available, and a past hike shows no panel. Offline: "Couldn't load the forecast." + "You're offline." + Retry. It fetches once per area and date, so ticking items or rotating never calls the API again.
 
@@ -41,7 +41,7 @@ From the command line instead:
 ## Tests
 
 ```
-./gradlew test                  # JVM unit tests: TemplatesTest, HikeDetailViewModelTest, HikeFormViewModelTest, PlaceTest, ForecastCardPolicyTest, ForecastFormatTest, PlaceAliasesTest, ExtraPlacesTest, PlaceSkeletonTest, DateLabelsTest, CompletedRowTest,
+./gradlew test                  # JVM unit tests: TemplatesTest, HikeDetailViewModelTest, HikeFormViewModelTest, PlaceTest, ForecastCardPolicyTest, ForecastFormatTest, PlaceAliasesTest, ExtraPlacesTest, PlaceSkeletonTest, DateLabelsTest, CompletedRowTest, MarkDoneViewModelTest,
                                 #   AreaSearchStateTest, JsonFixturesTest, WeatherRepositoryTest (all offline: saved JSON + fakes)
 ./gradlew connectedAndroidTest  # on a device: TripDaoTest, RoomTripRepositoryTest
 ```
