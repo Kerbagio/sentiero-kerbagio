@@ -7,6 +7,19 @@
     <string name="new_hike">New hike</string>
     <string name="back">Back</string>
 
+    <!-- Tabs and Completed (2.5) -->
+    <string name="tab_upcoming">Upcoming</string>
+    <string name="tab_completed">Completed</string>
+    <string name="completed_empty">No completed hikes yet. When a hike is over, open it and tap Mark as done: your notes and anything you forgot land here.</string>
+    <string name="go_to_upcoming">Go to Upcoming</string>
+    <string name="no_notes">No notes</string>
+    <string name="forgot_one">Forgot: %1$s</string>
+    <string name="forgot_more">Forgot: %1$s +%2$d more</string>
+    <string name="forgot_tag">Forgot</string>
+    <string name="notes_heading">Notes</string>
+    <string name="mark_as_done">Mark as done</string>
+    <string name="mark_as_done_when_back">when you\'re back</string>
+
     <!-- Upcoming -->
     <string name="upcoming_title">Upcoming</string>
     <string name="upcoming_empty">No hikes planned. Plan your next one.</string>

@@ -41,6 +41,7 @@ fun UpcomingScreen(
     viewModel: UpcomingViewModel,
     onNewHike: () -> Unit,
     onOpenHike: (String) -> Unit,
+    bottomBar: @Composable () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -59,6 +60,7 @@ fun UpcomingScreen(
                 },
             )
         },
+        bottomBar = bottomBar,
         floatingActionButton = {
             if (state is UpcomingUiState.Content) {
                 ExtendedFloatingActionButton(

@@ -11,6 +11,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.anthony.sentiero.ui.completed.CompletedScreen
+import com.anthony.sentiero.ui.completed.CompletedViewModel
 import com.anthony.sentiero.ui.detail.HikeDetailScreen
 import com.anthony.sentiero.ui.detail.HikeDetailViewModel
 import com.anthony.sentiero.ui.form.HikeFormScreen
@@ -28,6 +30,15 @@ fun SentieroNavHost() {
                 viewModel = viewModel(factory = UpcomingViewModel.Factory),
                 onNewHike = { navController.navigate(HikeForm()) },
                 onOpenHike = { id -> navController.navigate(HikeDetail(id)) },
+                bottomBar = { SentieroBottomBar(navController) },
+            )
+        }
+        composable<Completed> {
+            CompletedScreen(
+                viewModel = viewModel(factory = CompletedViewModel.Factory),
+                onOpenHike = { id -> navController.navigate(HikeDetail(id)) },
+                onGoToUpcoming = { navController.openTab(Upcoming) },
+                bottomBar = { SentieroBottomBar(navController) },
             )
         }
         composable<HikeForm> {
