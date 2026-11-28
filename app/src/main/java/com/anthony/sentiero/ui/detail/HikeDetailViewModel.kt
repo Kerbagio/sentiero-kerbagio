@@ -47,6 +47,7 @@ sealed interface HikeDetailUiState {
         val subtitle: String,     // "Sat 14 Nov · Moderate"
         val journal: Boolean,     // completed: read-only journal mode (2.5)
         val notes: String?,       // the journal's notes, trimmed; null when blank
+        val canMarkDone: Boolean, // upcoming and dated today or earlier (rule 4): the pinned button
         val packed: Int,
         val total: Int,
         val items: List<PackingItem>,
@@ -70,7 +71,7 @@ sealed interface HikeDetailEvent {
 }
 
 class HikeDetailViewModel(
-    private val hikeId: String,
+    val hikeId: String,
     private val repo: TripRepository,
     private val weather: WeatherRepository,
     private val clock: Clock,
@@ -86,6 +87,7 @@ class HikeDetailViewModel(
                     subtitle = "${shortDate(hike.date, LocalDate.now(clock))} · ${hike.difficulty.label}",
                     journal = hike.completedAt != null,
                     notes = hike.notes.trim().ifEmpty { null },
+                    canMarkDone = hike.completedAt == null && !hike.date.isAfter(LocalDate.now(clock)),
                     packed = items.count { it.isPacked },
                     total = items.size,
                     items = items,
@@ -154,6 +156,17 @@ class HikeDetailViewModel(
         viewModelScope.launch {
             try {
                 repo.setArea(hikeId, place.toArea())
+            } catch (e: SQLiteException) {
+                _events.send(HikeDetailEvent.SaveFailed)
+            }
+        }
+    }
+
+    /** Undo on "Moved to Completed.": back to Upcoming, journal kept (rule 5). */
+    fun reopen() {
+        viewModelScope.launch {
+            try {
+                repo.reopenHike(hikeId)
             } catch (e: SQLiteException) {
                 _events.send(HikeDetailEvent.SaveFailed)
             }

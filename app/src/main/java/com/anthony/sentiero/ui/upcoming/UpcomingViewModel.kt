@@ -19,6 +19,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import android.database.sqlite.SQLiteException
 import java.time.Clock
 import java.time.LocalDate
 
@@ -39,7 +41,19 @@ sealed interface UpcomingUiState {
     data class Content(val rows: List<UpcomingRow>) : UpcomingUiState
 }
 
-class UpcomingViewModel(repo: TripRepository, clock: Clock) : ViewModel() {
+class UpcomingViewModel(private val repo: TripRepository, clock: Clock) : ViewModel() {
+
+    /** Undo on "Moved to Completed.": the row comes back (rule 5 keeps its journal). */
+    fun reopen(hikeId: String) {
+        viewModelScope.launch {
+            try {
+                repo.reopenHike(hikeId)
+            } catch (e: SQLiteException) {
+                // Very rare (disk full): the hike stays in Completed, where it can still be found.
+            }
+        }
+    }
+
 
     val uiState: StateFlow<UpcomingUiState> = repo.observeUpcoming()
         .map { hikes ->

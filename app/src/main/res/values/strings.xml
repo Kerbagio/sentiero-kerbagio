@@ -22,6 +22,16 @@
     <string name="mark_as_done">Mark as done</string>
     <string name="mark_as_done_when_back">when you\'re back</string>
 
+    <!-- Mark as done (2.6) -->
+    <string name="how_did_it_go">How did it go?</string>
+    <string name="anything_forgot">Anything you forgot?</string>
+    <string name="forgot_hint">These go to the top of your next hike\'s list.</string>
+    <string name="save_to_journal">Save to journal</string>
+    <string name="discard_notes_title">Discard your notes?</string>
+    <string name="keep_editing">Keep editing</string>
+    <string name="discard">Discard</string>
+    <string name="moved_to_completed">Moved to Completed.</string>
+
     <!-- Upcoming -->
     <string name="upcoming_title">Upcoming</string>
     <string name="upcoming_empty">No hikes planned. Plan your next one.</string>

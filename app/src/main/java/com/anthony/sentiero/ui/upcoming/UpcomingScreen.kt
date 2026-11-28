@@ -1,5 +1,5 @@
-// UI layer (screen): draws the list of upcoming hikes from UpcomingViewModel's state.
-// It holds no data of its own; taps are passed up as callbacks to the NavHost.
+// UI layer (screen): draws the list of upcoming hikes from UpcomingViewModel's state, and hosts
+// the Mark-as-done sheet for a due row. Navigation taps are passed up as callbacks to the NavHost.
 package com.anthony.sentiero.ui.upcoming
 
 import androidx.compose.foundation.clickable
@@ -23,6 +23,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import com.anthony.sentiero.ui.detail.MarkDoneSheetHost
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -43,10 +54,14 @@ fun UpcomingScreen(
     viewModel: UpcomingViewModel,
     onNewHike: () -> Unit,
     onOpenHike: (String) -> Unit,
-    onMarkDone: (String) -> Unit,
     bottomBar: @Composable () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var sheetFor by rememberSaveable { mutableStateOf<String?>(null) } // an open sheet survives rotation
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val movedText = stringResource(R.string.moved_to_completed)
+    val undoText = stringResource(R.string.undo)
 
     Scaffold(
         topBar = {
@@ -64,6 +79,7 @@ fun UpcomingScreen(
             )
         },
         bottomBar = bottomBar,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             if (state is UpcomingUiState.Content) {
                 ExtendedFloatingActionButton(
@@ -99,12 +115,24 @@ fun UpcomingScreen(
                 ),
             ) {
                 items(s.rows, key = { it.id }) { row ->
-                    HikeRow(row, onClick = { onOpenHike(row.id) }, onMarkDone = { onMarkDone(row.id) })
+                    HikeRow(row, onClick = { onOpenHike(row.id) }, onMarkDone = { sheetFor = row.id })
                     HorizontalDivider()
                 }
             }
         }
     }
+
+    MarkDoneSheetHost(
+        hikeId = sheetFor,
+        onClose = { sheetFor = null },
+        onSaved = { hikeId, markDone ->
+            if (markDone) scope.launch {
+                // The row has already left the list (Room re-emits); Undo brings it back.
+                val result = snackbarHostState.showSnackbar(movedText, actionLabel = undoText, duration = SnackbarDuration.Long)
+                if (result == SnackbarResult.ActionPerformed) viewModel.reopen(hikeId)
+            }
+        },
+    )
 }
 
 @Composable

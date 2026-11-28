@@ -30,8 +30,6 @@ fun SentieroNavHost() {
                 viewModel = viewModel(factory = UpcomingViewModel.Factory),
                 onNewHike = { navController.navigate(HikeForm()) },
                 onOpenHike = { id -> navController.navigate(HikeDetail(id)) },
-                // 2.6 opens the Mark-as-done sheet here; until then the button opens the hike.
-                onMarkDone = { id -> navController.navigate(HikeDetail(id)) },
                 bottomBar = { SentieroBottomBar(navController) },
             )
         }

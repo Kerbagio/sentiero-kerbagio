@@ -56,6 +56,9 @@ import com.anthony.sentiero.ui.components.AreaSearchField
 import com.anthony.sentiero.ui.components.MemoryTag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontStyle
 import java.time.LocalDate
@@ -75,6 +78,10 @@ fun HikeDetailScreen(
     val forecast by viewModel.forecast.collectAsStateWithLifecycle()
     val today = remember { LocalDate.now() } // only for date labels; the ViewModel decides with its clock
     var showAddArea by rememberSaveable { mutableStateOf(false) }
+    var sheetFor by rememberSaveable { mutableStateOf<String?>(null) } // an open sheet survives rotation
+    val scope = rememberCoroutineScope()
+    val movedText = stringResource(R.string.moved_to_completed)
+    val undoText = stringResource(R.string.undo)
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
 
@@ -100,6 +107,17 @@ fun HikeDetailScreen(
         // Also leave room for the keyboard, so the "+ Add item" field at the bottom stays visible.
         contentWindowInsets = ScaffoldDefaults.contentWindowInsets.union(WindowInsets.ime),
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        bottomBar = {
+            // Rule 4: only from the hike date, and never in journal mode. The screen's one filled action.
+            val s = state
+            if (s is HikeDetailUiState.Content && s.canMarkDone) {
+                Button(
+                    onClick = { sheetFor = viewModel.hikeId },
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp),
+                ) { Text(stringResource(R.string.mark_as_done)) }
+            }
+        },
         topBar = {
             TopAppBar(
                 title = {},
@@ -209,6 +227,18 @@ fun HikeDetailScreen(
     if (showAddArea) {
         AddAreaSheet(viewModel, onDismiss = { showAddArea = false })
     }
+
+    MarkDoneSheetHost(
+        hikeId = sheetFor,
+        onClose = { sheetFor = null },
+        onSaved = { _, markDone ->
+            if (markDone) scope.launch {
+                // DR-1C: we stay here; Room re-emits and the screen turns into journal mode.
+                val result = snackbarHostState.showSnackbar(movedText, actionLabel = undoText, duration = SnackbarDuration.Long)
+                if (result == SnackbarResult.ActionPerformed) viewModel.reopen()
+            }
+        },
+    )
 }
 
 /** "Add area": the same search field as the form; picking a place saves it and closes the sheet. */
