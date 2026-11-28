@@ -1,8 +1,8 @@
-// JVM test for the Lebanese spelling table (decision 14).
-// Card: protects=common spellings ("Bcharre", "Jbeil") reach the place Open-Meteo knows, however
-// they are capitalized or accented, and other text passes through untouched; fails_when=a variant
-// stops mapping, a known name is rewritten, or a table key can never match;
-// no_claim=that Open-Meteo still uses these spellings (checked against the live API on 28 Nov)
+// JVM test for the bundled Lebanese spelling table (decision 14, from GeoNames + hand-checked).
+// Card: protects=common spellings ("Bcharre", "Baskinta", "Jbeil") reach the name Open-Meteo knows,
+// however they are capitalized or accented, and other text passes through untouched;
+// fails_when=a variant stops mapping, a real name is rewritten, or the file has unusable keys;
+// no_claim=that Open-Meteo still uses these names (checked when tools/build_place_data.py ran)
 package com.anthony.sentiero.domain
 
 import org.junit.Assert.assertEquals
@@ -13,11 +13,12 @@ class PlaceAliasesTest {
 
     @Test
     fun commonSpellingsMapToTheKnownOne() {
-        listOf("Bcharre", "Becharre", "Bcharri", "Bsharre").forEach { assertEquals("Bsharri", placeSearchQuery(it)) }
+        listOf("Bcharre", "Becharre", "Bcharri", "Bsharre", "Besherri").forEach { assertEquals("Bsharri", placeSearchQuery(it)) }
+        listOf("Baskinta", "Biskinta", "Baskenta").forEach { assertEquals("Beskinta", placeSearchQuery(it)) }
         assertEquals("Byblos", placeSearchQuery("Jbeil"))
         assertEquals("Ehden", placeSearchQuery("Ihdin"))
-        assertEquals("Baruk", placeSearchQuery("Barouk"))
-        assertEquals("Hadet ej Jobbe", placeSearchQuery("Hadath el Jebbeh"))
+        assertEquals("Beirut", placeSearchQuery("Beyrouth"))
+        assertEquals("Hadet ej Jobbe", placeSearchQuery("Hadath el Jebbeh")) // hand-checked entry
     }
 
     @Test
@@ -29,19 +30,18 @@ class PlaceAliasesTest {
 
     @Test
     fun anythingElsePassesThroughTrimmed() {
-        assertEquals("Faraya", placeSearchQuery(" Faraya "))
-        assertEquals("Bsh", placeSearchQuery("Bsh")) // a prefix still searches as typed
-        assertEquals("Baskinta", placeSearchQuery("Baskinta")) // not in Open-Meteo: no alias to invent
+        // (A real name is never rewritten anyway: the repository searches the typed text first.)
+        assertEquals("Bsh", placeSearchQuery(" Bsh ")) // a prefix still searches as typed
+        assertEquals("Laqlouq", placeSearchQuery("Laqlouq")) // an extra place, not an alias
     }
 
     @Test
-    fun tableIsConsistent() {
-        val keys = ALIASES_BY_PLACE.values.flatten()
-        // Every key is stored normalized, otherwise it could never match typed text.
-        keys.forEach { assertEquals("key '$it' is not normalized", normalizePlaceName(it), it) }
-        // No spelling points to two places, and no target is itself a key (no chains).
-        assertEquals(keys.size, keys.toSet().size)
-        val targets = ALIASES_BY_PLACE.keys.map { normalizePlaceName(it) }
-        assertTrue(targets.none { it in keys.toSet() })
+    fun tableIsUsable() {
+        val known = PlaceData.knownNames.toSet()
+        assertTrue(PlaceData.aliases.size > 7000)
+        PlaceData.aliases.forEach { (spelling, name) ->
+            assertEquals("'$spelling' not normalized", normalizePlaceName(spelling), spelling)
+            assertTrue("'$name' is not a name Open-Meteo knows", name in known)
+        }
     }
 }

@@ -1,6 +1,6 @@
-// Data layer: calls Open-Meteo through the Retrofit interfaces, maps DTOs to domain types,
-// adds the OpenStreetMap extra places it doesn't list, and turns each kind of failure into a result. Exceptions are caught by name, never as a
-// catch-all, so a programming bug still crashes loudly and cancellation passes through.
+// Data layer: calls Open-Meteo through the Retrofit interfaces, maps DTOs to domain types, adds
+// the bundled Lebanese place data (spellings, extra places), and turns each failure into a result.
+// Exceptions are caught by name, never as a catch-all, so cancellation and real bugs pass through.
 package com.anthony.sentiero.data
 
 import android.util.Log
@@ -12,9 +12,13 @@ import com.anthony.sentiero.domain.DailyForecast
 import com.anthony.sentiero.domain.ForecastResult
 import com.anthony.sentiero.domain.Place
 import com.anthony.sentiero.domain.PlaceSearchResult
+import com.anthony.sentiero.domain.SkeletonHit
 import com.anthony.sentiero.domain.WeatherFailure
 import com.anthony.sentiero.domain.extraPlaceMatches
 import com.anthony.sentiero.domain.placeSearchQuery
+import com.anthony.sentiero.domain.skeletonMatch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import retrofit2.HttpException
 import java.io.IOException
@@ -28,12 +32,18 @@ class OpenMeteoWeatherRepository(
     private val forecastApi: ForecastApi,
 ) : WeatherRepository {
 
-    // Lebanon only (decision 14), with common spellings mapped to the one Open-Meteo knows.
+    /**
+     * Lebanon only (decision 14). What the user typed is always searched first, so a name Open-Meteo
+     * knows is never rewritten. Only if that finds nothing: the known spelling for a listed variant
+     * ("Bcharre" → "Bsharri"), then the skeleton match ("Beskenta" → "Beskinta"). Bundled extras
+     * add places Open-Meteo doesn't list ("Laqlouq").
+     */
     override suspend fun searchPlaces(query: String): PlaceSearchResult {
-        val apiQuery = placeSearchQuery(query) // "Bcharre" → "Bsharri"; anything else unchanged
-        val extra = extraPlaceMatches(query)   // e.g. "Baskinta", which Open-Meteo doesn't list
+        val typed = query.trim()
+        // The place tables are read and searched off the main thread.
+        val (alias, extra) = withContext(Dispatchers.Default) { placeSearchQuery(typed) to extraPlaceMatches(typed) }
         return fetch(
-            request = "search name=$apiQuery" + if (apiQuery != query.trim()) " (typed $query)" else "",
+            request = "search name=$typed" + if (alias != typed) " (or $alias)" else "",
             failed = { PlaceSearchResult.Failed(it) },
             describe = { result ->
                 when (result) {
@@ -43,12 +53,25 @@ class OpenMeteoWeatherRepository(
                 }
             },
         ) {
-            val found = geocodingApi.search(apiQuery, countryCode = LEBANON).results.orEmpty().map { it.toPlace() }
+            var found = searchLebanon(typed)
+            var exact = extra.exact
+            val nothingYet = { found.isEmpty() && exact.isEmpty() && extra.partial.isEmpty() }
+            if (nothingYet() && alias != typed) found = searchLebanon(alias)
+            if (nothingYet()) {
+                when (val hit = withContext(Dispatchers.Default) { skeletonMatch(typed) }) {
+                    is SkeletonHit.Search -> if (hit.query != typed && hit.query != alias) found = searchLebanon(hit.query)
+                    is SkeletonHit.Extra -> exact = listOf(hit.place)
+                    null -> Unit
+                }
+            }
             // An exact extra first, then Open-Meteo's own order, then extras that only start with the text.
-            val places = (extra.exact + found + extra.partial).take(5)
+            val places = (exact + found + extra.partial).take(5)
             if (places.isEmpty()) PlaceSearchResult.NoMatch else PlaceSearchResult.Found(places)
         }
     }
+
+    private suspend fun searchLebanon(name: String): List<Place> =
+        geocodingApi.search(name, countryCode = LEBANON).results.orEmpty().map { it.toPlace() }
 
     override suspend fun dailyForecast(area: Area, date: LocalDate): ForecastResult = fetch(
         request = "forecast lat=${area.latitude} lon=${area.longitude} date=$date",

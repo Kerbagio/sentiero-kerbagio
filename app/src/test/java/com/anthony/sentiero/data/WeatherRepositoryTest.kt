@@ -56,28 +56,49 @@ class WeatherRepositoryTest {
     }
 
     @Test
-    fun searchAsksForLebanonWithTheKnownSpelling() = runTest {
-        val api = FakeGeocodingApi { decodeFixture("geocoding_no_match.json") }
+    fun typedTextFirstThenTheKnownSpellingInLebanon() = runTest {
+        // This fake Open-Meteo knows only "Bsharri" and "Faraya".
+        val api = FakeGeocodingApi { name ->
+            if (name in setOf("Bsharri", "Faraya")) decodeFixture("geocoding_tripoli.json") else decodeFixture("geocoding_no_match.json")
+        }
         val repo = OpenMeteoWeatherRepository(api, FakeForecastApi { error("not used") })
 
-        repo.searchPlaces("Bcharre")
-        repo.searchPlaces(" Faraya ")
+        repo.searchPlaces("Bcharre") // nothing as typed → the known spelling
+        repo.searchPlaces(" Faraya ") // found as typed → never rewritten, though GeoNames lists it under "Faraiya"
 
-        assertEquals(listOf("Bsharri" to "LB", "Faraya" to "LB"), api.requests)
+        assertEquals(listOf("Bcharre" to "LB", "Bsharri" to "LB", "Faraya" to "LB"), api.requests)
     }
 
     @Test
     fun extraPlacesJoinOpenMeteoResults() = runTest {
         val repo = searchRepo { decodeFixture("geocoding_no_match.json") }
 
-        // Open-Meteo has no Baskinta: the OpenStreetMap extra still answers.
-        val baskinta = (repo.searchPlaces("Baskenta") as PlaceSearchResult.Found).places
-        assertEquals(listOf("Baskinta"), baskinta.map { it.name })
+        // Open-Meteo has no Laqlouq: the bundled extra still answers.
+        val laqlouq = (repo.searchPlaces("Laklouk") as PlaceSearchResult.Found).places
+        assertEquals(listOf("Laqlouq"), laqlouq.map { it.name })
 
         // An exact extra comes first, then Open-Meteo's places, then partial extras.
         val mixed = searchRepo { decodeFixture("geocoding_tripoli.json") }.searchPlaces("Jeita")
         assertEquals("Jeita", (mixed as PlaceSearchResult.Found).places.first().name)
         assertEquals(5, mixed.places.size) // still at most 5 rows
+    }
+
+    @Test
+    fun anUnlistedSpellingTriesItsSkeletonMatchOnce() = runTest {
+        // Open-Meteo knows only "Beskinta"; "Beskenta" is in no list.
+        val api = FakeGeocodingApi { name ->
+            if (name == "Beskinta") decodeFixture("geocoding_tripoli.json") else decodeFixture("geocoding_no_match.json")
+        }
+        val repo = OpenMeteoWeatherRepository(api, FakeForecastApi { error("not used") })
+
+        val result = repo.searchPlaces("Beskenta")
+
+        assertEquals(listOf("Beskenta" to "LB", "Beskinta" to "LB"), api.requests)
+        assertEquals(5, (result as PlaceSearchResult.Found).places.size)
+        // A spelling that finds something is never second-guessed: one request only.
+        api.requests.clear()
+        repo.searchPlaces("Beskinta")
+        assertEquals(listOf("Beskinta" to "LB"), api.requests)
     }
 
     @Test
