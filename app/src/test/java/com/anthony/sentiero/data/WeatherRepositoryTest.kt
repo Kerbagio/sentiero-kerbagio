@@ -56,6 +56,17 @@ class WeatherRepositoryTest {
     }
 
     @Test
+    fun searchAsksForLebanonWithTheKnownSpelling() = runTest {
+        val api = FakeGeocodingApi { decodeFixture("geocoding_no_match.json") }
+        val repo = OpenMeteoWeatherRepository(api, FakeForecastApi { error("not used") })
+
+        repo.searchPlaces("Bcharre")
+        repo.searchPlaces(" Faraya ")
+
+        assertEquals(listOf("Bsharri" to "LB", "Faraya" to "LB"), api.requests)
+    }
+
+    @Test
     fun noHostAndRefusedConnectionAreOffline() = runTest {
         val offline = PlaceSearchResult.Failed(WeatherFailure.OFFLINE)
         assertEquals(offline, searchRepo { throw UnknownHostException("geocoding-api.open-meteo.com") }.searchPlaces("Faraya"))

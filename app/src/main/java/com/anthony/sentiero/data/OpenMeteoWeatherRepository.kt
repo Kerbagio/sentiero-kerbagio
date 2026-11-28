@@ -13,6 +13,7 @@ import com.anthony.sentiero.domain.ForecastResult
 import com.anthony.sentiero.domain.Place
 import com.anthony.sentiero.domain.PlaceSearchResult
 import com.anthony.sentiero.domain.WeatherFailure
+import com.anthony.sentiero.domain.placeSearchQuery
 import kotlinx.serialization.SerializationException
 import retrofit2.HttpException
 import java.io.IOException
@@ -26,19 +27,23 @@ class OpenMeteoWeatherRepository(
     private val forecastApi: ForecastApi,
 ) : WeatherRepository {
 
-    override suspend fun searchPlaces(query: String): PlaceSearchResult = fetch(
-        request = "search name=$query",
-        failed = { PlaceSearchResult.Failed(it) },
-        describe = { result ->
-            when (result) {
-                is PlaceSearchResult.Found -> "Found(${result.places.size})"
-                PlaceSearchResult.NoMatch -> "NoMatch"
-                is PlaceSearchResult.Failed -> "Failed(${result.failure})"
-            }
-        },
-    ) {
-        val places = geocodingApi.search(query).results.orEmpty().take(5).map { it.toPlace() }
-        if (places.isEmpty()) PlaceSearchResult.NoMatch else PlaceSearchResult.Found(places)
+    // Lebanon only (decision 14), with common spellings mapped to the one Open-Meteo knows.
+    override suspend fun searchPlaces(query: String): PlaceSearchResult {
+        val apiQuery = placeSearchQuery(query) // "Bcharre" → "Bsharri"; anything else unchanged
+        return fetch(
+            request = "search name=$apiQuery" + if (apiQuery != query.trim()) " (typed $query)" else "",
+            failed = { PlaceSearchResult.Failed(it) },
+            describe = { result ->
+                when (result) {
+                    is PlaceSearchResult.Found -> "Found(${result.places.size})"
+                    PlaceSearchResult.NoMatch -> "NoMatch"
+                    is PlaceSearchResult.Failed -> "Failed(${result.failure})"
+                }
+            },
+        ) {
+            val places = geocodingApi.search(apiQuery, countryCode = LEBANON).results.orEmpty().take(5).map { it.toPlace() }
+            if (places.isEmpty()) PlaceSearchResult.NoMatch else PlaceSearchResult.Found(places)
+        }
     }
 
     override suspend fun dailyForecast(area: Area, date: LocalDate): ForecastResult = fetch(
@@ -115,6 +120,7 @@ class OpenMeteoWeatherRepository(
 
     private companion object {
         const val TAG = "Sentiero/Weather"
+        const val LEBANON = "LB"
     }
 }
 

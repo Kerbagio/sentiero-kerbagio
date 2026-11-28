@@ -12,7 +12,13 @@ import com.anthony.sentiero.data.remote.OpenMeteoJson
 class FakeGeocodingApi(
     private val respond: suspend (name: String) -> GeocodingResponseDto,
 ) : GeocodingApi {
-    override suspend fun search(name: String, count: Int, language: String, format: String) = respond(name)
+    /** Every (name, countryCode) the repository sent. */
+    val requests = mutableListOf<Pair<String, String>>()
+
+    override suspend fun search(name: String, countryCode: String, count: Int, language: String, format: String): GeocodingResponseDto {
+        requests += name to countryCode
+        return respond(name)
+    }
 }
 
 class FakeForecastApi(

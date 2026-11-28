@@ -11,6 +11,8 @@ interface GeocodingApi {
     @GET("v1/search")
     suspend fun search(
         @Query("name") name: String,
+        // ISO country code, e.g. "LB": only places in that country come back.
+        @Query("countryCode") countryCode: String,
         @Query("count") count: Int = 5,
         @Query("language") language: String = "en",
         @Query("format") format: String = "json",
