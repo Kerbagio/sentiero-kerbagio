@@ -1,6 +1,7 @@
 // UI layer (state holder): joins one hike and its packing items into the detail screen's
 // state. Ticks, adds and deletes go straight to the repository; Room then re-emits the
-// items, so the screen always shows what is really saved.
+// items, so the screen always shows what is really saved. It also runs the forecast panel:
+// rule 18 decides locally, and only a new (area, date) fetches, so ticks and rotation never refetch.
 package com.anthony.sentiero.ui.detail
 
 import android.database.sqlite.SQLiteException
@@ -12,9 +13,19 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.anthony.sentiero.SentieroApp
 import com.anthony.sentiero.data.TripRepository
+import com.anthony.sentiero.data.WeatherRepository
+import com.anthony.sentiero.domain.DailyForecast
+import com.anthony.sentiero.domain.ForecastCard
+import com.anthony.sentiero.domain.ForecastResult
+import com.anthony.sentiero.domain.Hike
 import com.anthony.sentiero.domain.PackingItem
+import com.anthony.sentiero.domain.Place
+import com.anthony.sentiero.domain.WeatherFailure
+import com.anthony.sentiero.domain.forecastCard
 import com.anthony.sentiero.domain.label
+import com.anthony.sentiero.ui.components.AreaSearchState
 import com.anthony.sentiero.ui.shortLabel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,6 +36,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.Clock
+import java.time.LocalDate
 
 sealed interface HikeDetailUiState {
     data object Loading : HikeDetailUiState
@@ -38,6 +51,16 @@ sealed interface HikeDetailUiState {
     ) : HikeDetailUiState
 }
 
+/** What the forecast panel shows. Hidden = no panel at all (past or completed hike). */
+sealed interface ForecastPanelUi {
+    data object Hidden : ForecastPanelUi
+    data object NoArea : ForecastPanelUi
+    data class TooFar(val from: LocalDate) : ForecastPanelUi
+    data class Loading(val place: String) : ForecastPanelUi
+    data class Content(val place: String, val date: LocalDate, val daily: DailyForecast) : ForecastPanelUi
+    data class Error(val noRow: Boolean, val offline: Boolean) : ForecastPanelUi
+}
+
 /** One-time messages for the screen's snackbar. */
 sealed interface HikeDetailEvent {
     data class Deleted(val item: PackingItem) : HikeDetailEvent // "<label> deleted." + Undo
@@ -47,6 +70,8 @@ sealed interface HikeDetailEvent {
 class HikeDetailViewModel(
     private val hikeId: String,
     private val repo: TripRepository,
+    private val weather: WeatherRepository,
+    private val clock: Clock,
 ) : ViewModel() {
 
     val uiState: StateFlow<HikeDetailUiState> =
@@ -63,6 +88,73 @@ class HikeDetailViewModel(
                 )
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HikeDetailUiState.Loading)
+
+    private val _forecast = MutableStateFlow<ForecastPanelUi>(ForecastPanelUi.Hidden)
+    val forecast: StateFlow<ForecastPanelUi> = _forecast.asStateFlow()
+
+    private var forecastJob: Job? = null
+    private var forecastKey: ForecastCard.Request? = null // the last (area, date) fetched
+
+    /** The search inside the Add-area sheet; its own state, separate from the form's. */
+    val addAreaSearch = AreaSearchState(weather, viewModelScope)
+
+    init {
+        // Recompute the panel whenever the hike changes (e.g. Add area). Items are another
+        // table, so ticking never re-emits here.
+        viewModelScope.launch {
+            repo.observeHike(hikeId).collect { hike -> onHike(hike) }
+        }
+    }
+
+    private fun onHike(hike: Hike?) {
+        val card = if (hike == null) ForecastCard.Hidden else forecastCard(hike, LocalDate.now(clock))
+        when (card) {
+            ForecastCard.Hidden -> stopForecast(ForecastPanelUi.Hidden)
+            ForecastCard.NoArea -> stopForecast(ForecastPanelUi.NoArea)
+            is ForecastCard.TooFar -> stopForecast(ForecastPanelUi.TooFar(card.availableFrom))
+            is ForecastCard.Request -> if (card != forecastKey) {
+                forecastKey = card
+                fetchForecast(card)
+            }
+        }
+    }
+
+    private fun stopForecast(panel: ForecastPanelUi) {
+        forecastJob?.cancel()
+        forecastKey = null
+        _forecast.value = panel
+    }
+
+    private fun fetchForecast(request: ForecastCard.Request) {
+        forecastJob?.cancel()
+        _forecast.value = ForecastPanelUi.Loading(request.area.label)
+        forecastJob = viewModelScope.launch {
+            _forecast.value = when (val result = weather.dailyForecast(request.area, request.date)) {
+                is ForecastResult.Day -> ForecastPanelUi.Content(request.area.label, request.date, result.forecast)
+                ForecastResult.NoRowForDate -> ForecastPanelUi.Error(noRow = true, offline = false)
+                is ForecastResult.Failed ->
+                    ForecastPanelUi.Error(noRow = false, offline = result.failure == WeatherFailure.OFFLINE)
+            }
+        }
+    }
+
+    /** Retry works only from Error; a tap while Loading is ignored. */
+    fun retryForecast() {
+        val key = forecastKey ?: return
+        if (_forecast.value is ForecastPanelUi.Error) fetchForecast(key)
+    }
+
+    /** A place tapped in the Add-area sheet. Room re-emits the hike, and the panel fetches. */
+    fun onAreaPicked(place: Place) {
+        addAreaSearch.clear()
+        viewModelScope.launch {
+            try {
+                repo.setArea(hikeId, place.toArea())
+            } catch (e: SQLiteException) {
+                _events.send(HikeDetailEvent.SaveFailed)
+            }
+        }
+    }
 
     /** [checked] is the checkbox's new value: we save it as-is, never "flip what we had". */
     fun onTick(itemId: String, checked: Boolean) {
@@ -121,7 +213,12 @@ class HikeDetailViewModel(
         fun factory(hikeId: String): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as SentieroApp
-                HikeDetailViewModel(hikeId, app.container.tripRepository)
+                HikeDetailViewModel(
+                    hikeId,
+                    app.container.tripRepository,
+                    app.container.weatherRepository,
+                    app.container.clock,
+                )
             }
         }
     }

@@ -1,10 +1,19 @@
-// JVM unit test for HikeDetailViewModel's tick, run against a fake repository instead of Room,
-// so it checks only the ViewModel's own decision: save the checkbox's new value as-is.
-// Card: protects=absolute writes, last tap wins (CEO T7); fails_when=the ViewModel computes
-// `!current`; no_claim=Room write ordering (fake repository)
+// JVM unit test for HikeDetailViewModel, run against fake repositories instead of Room and the
+// network, with a fixed clock so "today" never moves.
+// Card: protects=absolute tick writes, last tap wins (CEO T7), and the forecast panel's states
+// (offline Error → Retry → Content, no row, journal mode never fetches); fails_when=the ViewModel
+// computes `!current`, offline shows the generic error, Retry stays stuck, or a completed hike
+// calls the API; no_claim=Room write ordering and real network timing (fakes)
 package com.anthony.sentiero.ui.detail
 
+import com.anthony.sentiero.domain.Area
+import com.anthony.sentiero.domain.DailyForecast
+import com.anthony.sentiero.domain.Difficulty
+import com.anthony.sentiero.domain.ForecastResult
+import com.anthony.sentiero.domain.Hike
+import com.anthony.sentiero.domain.WeatherFailure
 import com.anthony.sentiero.fakes.FakeTripRepository
+import com.anthony.sentiero.fakes.FakeWeatherRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -16,12 +25,23 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HikeDetailViewModelTest {
 
     // viewModelScope runs on Dispatchers.Main, which doesn't exist on a JVM; swap in a test one.
     private val dispatcher = StandardTestDispatcher()
+
+    // "Today" is always Sat 28 Nov 2026 in these tests.
+    private val clock = Clock.fixed(Instant.parse("2026-11-28T10:00:00Z"), ZoneOffset.UTC)
+    private val hikeDate = LocalDate.of(2026, 12, 5)
+    private val bsharri = Area("Bsharri, North Lebanon", 34.25, 36.01)
+    private val placedHike = Hike("hike", "Qadisha Valley", hikeDate, Difficulty.MODERATE, area = bsharri)
+    private val sunny = DailyForecast(hikeDate, minC = 6, maxC = 14, rainPct = 10, windKmh = 18, uv = 3)
 
     @Before
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -32,7 +52,7 @@ class HikeDetailViewModelTest {
     @Test
     fun tickingAnItemSavesTrue() = runTest(dispatcher) {
         val repo = FakeTripRepository()
-        val viewModel = HikeDetailViewModel("hike", repo)
+        val viewModel = HikeDetailViewModel("hike", repo, FakeWeatherRepository(), clock)
 
         viewModel.onTick("water", checked = true)
         advanceUntilIdle()
@@ -44,7 +64,7 @@ class HikeDetailViewModelTest {
     @Test
     fun tickThenUntickFastEndsUnpacked() = runTest(dispatcher) {
         val repo = FakeTripRepository()
-        val viewModel = HikeDetailViewModel("hike", repo)
+        val viewModel = HikeDetailViewModel("hike", repo, FakeWeatherRepository(), clock)
 
         // Both taps arrive before either write runs, like a fast double tap.
         viewModel.onTick("water", checked = true)
@@ -53,5 +73,43 @@ class HikeDetailViewModelTest {
 
         assertEquals(listOf("water" to true, "water" to false), repo.setPackedCalls)
         assertEquals(false, repo.items.value.single().isPacked)
+    }
+
+    @Test
+    fun offlineShowsOfflineErrorAndRetryShowsContent() = runTest(dispatcher) {
+        var online = false
+        val weather = FakeWeatherRepository(forecast = { _, _ ->
+            if (online) ForecastResult.Day(sunny) else ForecastResult.Failed(WeatherFailure.OFFLINE)
+        })
+        val viewModel = HikeDetailViewModel("hike", FakeTripRepository(placedHike), weather, clock)
+        advanceUntilIdle()
+        assertEquals(ForecastPanelUi.Error(noRow = false, offline = true), viewModel.forecast.value)
+
+        online = true
+        viewModel.retryForecast()
+        advanceUntilIdle()
+
+        assertEquals(ForecastPanelUi.Content(bsharri.label, hikeDate, sunny), viewModel.forecast.value)
+        assertEquals(2, weather.forecastCalls)
+    }
+
+    @Test
+    fun noRowForTheDateShowsNoRowError() = runTest(dispatcher) {
+        val weather = FakeWeatherRepository(forecast = { _, _ -> ForecastResult.NoRowForDate })
+        val viewModel = HikeDetailViewModel("hike", FakeTripRepository(placedHike), weather, clock)
+        advanceUntilIdle()
+
+        assertEquals(ForecastPanelUi.Error(noRow = true, offline = false), viewModel.forecast.value)
+    }
+
+    @Test
+    fun journalModeIsHiddenAndNeverFetches() = runTest(dispatcher) {
+        val completed = placedHike.copy(completedAt = Instant.parse("2026-11-28T09:00:00Z"))
+        val weather = FakeWeatherRepository(forecast = { _, _ -> ForecastResult.Day(sunny) })
+        val viewModel = HikeDetailViewModel("hike", FakeTripRepository(completed), weather, clock)
+        advanceUntilIdle()
+
+        assertEquals(ForecastPanelUi.Hidden, viewModel.forecast.value)
+        assertEquals(0, weather.forecastCalls)
     }
 }

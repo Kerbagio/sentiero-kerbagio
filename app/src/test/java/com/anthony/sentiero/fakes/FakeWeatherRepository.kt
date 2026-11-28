@@ -21,5 +21,12 @@ class FakeWeatherRepository(
         return search(query)
     }
 
-    override suspend fun dailyForecast(area: Area, date: LocalDate): ForecastResult = forecast(area, date)
+    /** How many forecast requests reached the repository. */
+    var forecastCalls = 0
+        private set
+
+    override suspend fun dailyForecast(area: Area, date: LocalDate): ForecastResult {
+        forecastCalls++
+        return forecast(area, date)
+    }
 }
