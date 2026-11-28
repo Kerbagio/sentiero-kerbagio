@@ -70,6 +70,10 @@ interface TripDao {
     @Query("UPDATE trips SET reminder_on = :on WHERE id = :id")
     suspend fun setReminderOn(id: String, on: Boolean)
 
+    /** Its checklist items go too: the foreign key is ON DELETE CASCADE (2.7). */
+    @Query("DELETE FROM trips WHERE id = :id")
+    suspend fun deleteTrip(id: String)
+
     /** Mark as done (2.6) sets it; Undo and Move back clear it. */
     @Query("UPDATE trips SET completed_at = :at WHERE id = :id")
     suspend fun setCompletedAt(id: String, at: Instant?)

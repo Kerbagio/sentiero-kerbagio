@@ -41,7 +41,8 @@ import java.time.LocalDate
 
 sealed interface HikeDetailUiState {
     data object Loading : HikeDetailUiState
-    data object NotFound : HikeDetailUiState
+    data object NotFound : HikeDetailUiState // missing when opened
+    data object Deleted : HikeDetailUiState  // deleted from this screen: just leave, no message
     data class Content(
         val title: String,
         val subtitle: String,     // "Sat 14 Nov · Moderate"
@@ -77,10 +78,13 @@ class HikeDetailViewModel(
     private val clock: Clock,
 ) : ViewModel() {
 
+    // Set once deleteHike succeeds, so the hike's disappearance reads as Deleted, not NotFound.
+    private val deleted = MutableStateFlow(false)
+
     val uiState: StateFlow<HikeDetailUiState> =
-        combine(repo.observeHike(hikeId), repo.observeItems(hikeId)) { hike, items ->
+        combine(repo.observeHike(hikeId), repo.observeItems(hikeId), deleted) { hike, items, wasDeleted ->
             if (hike == null) {
-                HikeDetailUiState.NotFound
+                if (wasDeleted) HikeDetailUiState.Deleted else HikeDetailUiState.NotFound
             } else {
                 HikeDetailUiState.Content(
                     title = hike.routeName,
@@ -157,6 +161,19 @@ class HikeDetailViewModel(
             try {
                 repo.setArea(hikeId, place.toArea())
             } catch (e: SQLiteException) {
+                _events.send(HikeDetailEvent.SaveFailed)
+            }
+        }
+    }
+
+    /** Delete, after the dialog. The screen leaves when the state turns Deleted. */
+    fun deleteHike() {
+        viewModelScope.launch {
+            try {
+                deleted.value = true // first, so the hike vanishing is read as Deleted
+                repo.deleteHike(hikeId)
+            } catch (e: SQLiteException) {
+                deleted.value = false
                 _events.send(HikeDetailEvent.SaveFailed)
             }
         }

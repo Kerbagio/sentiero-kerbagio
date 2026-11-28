@@ -32,6 +32,12 @@
     <string name="discard">Discard</string>
     <string name="moved_to_completed">Moved to Completed.</string>
 
+    <!-- Delete hike (2.7) -->
+    <string name="more_options">More options</string>
+    <string name="delete">Delete</string>
+    <string name="delete_hike_title">Delete %1$s?</string>
+    <string name="delete_hike_text">Its packing list and notes will be deleted too.</string>
+
     <!-- Upcoming -->
     <string name="upcoming_title">Upcoming</string>
     <string name="upcoming_empty">No hikes planned. Plan your next one.</string>

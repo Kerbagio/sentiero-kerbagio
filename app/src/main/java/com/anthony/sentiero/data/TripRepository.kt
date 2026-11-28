@@ -41,6 +41,9 @@ interface TripRepository {
     /** Undo of Mark as done: back to Upcoming, keeping notes, flags and added items (rule 5). */
     suspend fun reopenHike(id: String)
 
+    /** Deletes the hike with its list and notes, for good (2.7; the dialog asks first). */
+    suspend fun deleteHike(id: String)
+
     /** Deletes the item and returns it as it was, for Undo; null if it was already gone. */
     suspend fun deleteItem(itemId: String): PackingItem?
 

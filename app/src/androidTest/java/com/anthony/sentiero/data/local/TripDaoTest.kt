@@ -2,7 +2,7 @@
 // It uses an in-memory database, so every test starts empty and nothing touches the app's saved hikes.
 // Card: protects=ticks persist in Room and the aggregate counts follow; the Completed list's order,
 // forgotten count and first forgotten item; completed hikes leave Upcoming; fails_when=`setPacked`,
-// the JOIN queries or their ORDER BY break; no_claim=surviving a real process restart (in-memory
+// the JOIN queries or their ORDER BY break, or deleting a hike leaves its items behind; no_claim=surviving a real process restart (in-memory
 // database; the manual restart test covers it)
 package com.anthony.sentiero.data.local
 
@@ -107,5 +107,17 @@ class TripDaoTest {
 
         assertEquals(listOf("Faraya Trail"), db.tripDao().observeUpcoming().first().map { it.trip.routeName })
         assertEquals(listOf("Chouf Cedars"), db.tripDao().observeCompleted().first().map { it.trip.routeName })
+    }
+
+    @Test
+    fun deletingATripRemovesItsItems() = runTest {
+        val gone = repo.createHike("Chouf Cedars", LocalDate.of(2026, 10, 25), Difficulty.EASY)
+        val kept = repo.createHike("Faraya Trail", LocalDate.of(2026, 12, 12), Difficulty.MODERATE)
+
+        db.tripDao().deleteTrip(gone)
+
+        assertEquals(null, db.tripDao().getTrip(gone))
+        assertEquals(emptyList<Any>(), db.checklistDao().getItems(gone)) // ON DELETE CASCADE
+        assertEquals(12, db.checklistDao().getItems(kept).size) // other hikes untouched
     }
 }

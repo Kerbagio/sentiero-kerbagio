@@ -106,6 +106,8 @@ class RoomTripRepository(
 
     override suspend fun reopenHike(id: String) = tripDao.setCompletedAt(id, null)
 
+    override suspend fun deleteHike(id: String) = tripDao.deleteTrip(id) // the reminder's cancel comes with 2.16
+
     override suspend fun deleteItem(itemId: String): PackingItem? = db.withTransaction {
         val item = checklistDao.getItem(itemId) ?: return@withTransaction null
         checklistDao.delete(itemId)

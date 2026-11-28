@@ -56,6 +56,12 @@ import com.anthony.sentiero.ui.components.AreaSearchField
 import com.anthony.sentiero.ui.components.MemoryTag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -79,6 +85,8 @@ fun HikeDetailScreen(
     val today = remember { LocalDate.now() } // only for date labels; the ViewModel decides with its clock
     var showAddArea by rememberSaveable { mutableStateOf(false) }
     var sheetFor by rememberSaveable { mutableStateOf<String?>(null) } // an open sheet survives rotation
+    var menuOpen by remember { mutableStateOf(false) }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val movedText = stringResource(R.string.moved_to_completed)
     val undoText = stringResource(R.string.undo)
@@ -126,11 +134,33 @@ fun HikeDetailScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
+                actions = {
+                    // The ⋮ menu, in upcoming and journal mode alike. 2.12 and 2.14 add their items here.
+                    if (state is HikeDetailUiState.Content) {
+                        Box {
+                            IconButton(onClick = { menuOpen = true }) {
+                                Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more_options))
+                            }
+                            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.delete)) },
+                                    onClick = {
+                                        menuOpen = false
+                                        confirmDelete = true
+                                    },
+                                )
+                            }
+                        }
+                    }
+                },
             )
         },
     ) { padding ->
         when (val s = state) {
             HikeDetailUiState.Loading -> Unit
+
+            // Deleted from here: leave once, drawing nothing, so "no longer exists" never flashes.
+            HikeDetailUiState.Deleted -> LaunchedEffect(Unit) { onBack() }
 
             HikeDetailUiState.NotFound -> Column(Modifier.padding(padding).padding(16.dp)) {
                 Text(stringResource(R.string.hike_not_found))
@@ -222,6 +252,25 @@ fun HikeDetailScreen(
                 }
             }
         }
+    }
+
+    val s = state
+    if (confirmDelete && s is HikeDetailUiState.Content) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text(stringResource(R.string.delete_hike_title, s.title)) },
+            text = { Text(stringResource(R.string.delete_hike_text)) },
+            // Both plain text buttons: DESIGN.md keeps red for real errors.
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    viewModel.deleteHike()
+                }) { Text(stringResource(R.string.delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
     }
 
     if (showAddArea) {

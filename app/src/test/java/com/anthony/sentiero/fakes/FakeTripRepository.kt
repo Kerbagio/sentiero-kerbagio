@@ -60,6 +60,9 @@ class FakeTripRepository(
     }
 
     override suspend fun reopenHike(id: String) = Unit
+    override suspend fun deleteHike(id: String) {
+        hike.value = null
+    }
 
     // Not needed by the current tests; they exist so the fake matches the interface.
     override suspend fun addItem(tripId: String, label: String) = false
