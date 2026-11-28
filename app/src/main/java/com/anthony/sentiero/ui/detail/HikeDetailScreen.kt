@@ -1,4 +1,5 @@
-// UI layer (screen): the saved hike, its forecast panel and its packing checklist. It only draws
+// UI layer (screen): the saved hike, its forecast panel and its packing checklist; a completed
+// hike opens read-only in journal mode with its notes (2.5). It only draws
 // HikeDetailViewModel's state and reports ticks, adds, deletes and area picks; it never writes to the database itself.
 package com.anthony.sentiero.ui.detail
 
@@ -52,6 +53,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.anthony.sentiero.R
 import com.anthony.sentiero.domain.PackingItem
 import com.anthony.sentiero.ui.components.AreaSearchField
+import com.anthony.sentiero.ui.components.MemoryTag
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.font.FontStyle
 import java.time.LocalDate
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
@@ -128,7 +134,22 @@ fun HikeDetailScreen(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        if (s.journal) {
+                            // Journal mode (2.5): the notes come right after the date line.
+                            Text(
+                                stringResource(R.string.notes_heading),
+                                style = MaterialTheme.typography.titleSmall,
+                                modifier = Modifier.padding(top = 24.dp, bottom = 4.dp),
+                            )
+                            Text(
+                                s.notes ?: stringResource(R.string.no_notes),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = if (s.notes == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                                fontStyle = if (s.notes == null) FontStyle.Italic else FontStyle.Normal,
+                            )
+                        }
                         // DR-1B order: title, date line, forecast panel, then packing.
+                        // (A completed hike's panel is Hidden, so it draws nothing.)
                         ForecastPanel(
                             panel = forecast,
                             today = today,
@@ -139,7 +160,7 @@ fun HikeDetailScreen(
                             onRetry = viewModel::retryForecast,
                             modifier = Modifier.padding(top = 16.dp),
                         )
-                        if (s.total == 0) {
+                        if (s.total == 0 && !s.journal) {
                             // Zero items (DR-2B): no "0 of 0" header, just an invitation to add.
                             Text(
                                 stringResource(R.string.list_empty),
@@ -147,7 +168,7 @@ fun HikeDetailScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(top = 24.dp, bottom = 8.dp),
                             )
-                        } else {
+                        } else if (s.total > 0) {
                             Text(
                                 stringResource(R.string.packing_progress, s.packed, s.total),
                                 style = MaterialTheme.typography.titleMedium,
@@ -161,19 +182,25 @@ fun HikeDetailScreen(
                     }
                 }
                 items(s.items, key = { it.id }) { item ->
-                    PackingRow(
-                        item,
-                        onTick = { checked -> viewModel.onTick(item.id, checked) },
-                        onDelete = { viewModel.onDelete(item.id) },
-                    )
+                    if (s.journal) {
+                        JournalRow(item)
+                    } else {
+                        PackingRow(
+                            item,
+                            onTick = { checked -> viewModel.onTick(item.id, checked) },
+                            onDelete = { viewModel.onDelete(item.id) },
+                        )
+                    }
                 }
-                // A fixed key keeps the field (and its focus) when rows are added above it.
-                item(key = "add-item") {
-                    AddItemField(
-                        text = addText,
-                        onTextChange = viewModel::onAddTextChange,
-                        onSubmit = viewModel::onAddSubmit,
-                    )
+                if (!s.journal) {
+                    // A fixed key keeps the field (and its focus) when rows are added above it.
+                    item(key = "add-item") {
+                        AddItemField(
+                            text = addText,
+                            onTextChange = viewModel::onAddTextChange,
+                            onSubmit = viewModel::onAddSubmit,
+                        )
+                    }
                 }
             }
         }
@@ -212,6 +239,35 @@ private fun AddAreaSheet(viewModel: HikeDetailViewModel, onDismiss: () -> Unit) 
                 unpickedHint = null,
             )
         }
+    }
+}
+
+/**
+ * Journal mode: the same row, read-only. No toggle and no ✕; an item forgotten on this hike
+ * carries the memory tag. TalkBack reads it as one sentence: "Headlamp, not packed, forgot".
+ */
+@Composable
+private fun JournalRow(item: PackingItem) {
+    val state = stringResource(if (item.isPacked) R.string.state_packed else R.string.state_not_packed)
+    val forgot = stringResource(R.string.forgot_tag)
+    val spoken = listOfNotNull(item.label, state, forgot.lowercase().takeIf { item.forgotten }).joinToString(", ")
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 16.dp)
+            .clearAndSetSemantics { contentDescription = spoken },
+    ) {
+        Checkbox(checked = item.isPacked, onCheckedChange = null) // null: it can't be toggled
+        Text(
+            item.label,
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (item.isPacked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        if (item.forgotten) MemoryTag(forgot)
     }
 }
 

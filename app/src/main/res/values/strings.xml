@@ -16,6 +16,8 @@
     <string name="forgot_one">Forgot: %1$s</string>
     <string name="forgot_more">Forgot: %1$s +%2$d more</string>
     <string name="forgot_tag">Forgot</string>
+    <string name="state_packed">packed</string>
+    <string name="state_not_packed">not packed</string>
     <string name="notes_heading">Notes</string>
     <string name="mark_as_done">Mark as done</string>
     <string name="mark_as_done_when_back">when you\'re back</string>

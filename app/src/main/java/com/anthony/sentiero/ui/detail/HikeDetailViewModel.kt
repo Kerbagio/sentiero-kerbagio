@@ -45,6 +45,8 @@ sealed interface HikeDetailUiState {
     data class Content(
         val title: String,
         val subtitle: String,     // "Sat 14 Nov · Moderate"
+        val journal: Boolean,     // completed: read-only journal mode (2.5)
+        val notes: String?,       // the journal's notes, trimmed; null when blank
         val packed: Int,
         val total: Int,
         val items: List<PackingItem>,
@@ -82,6 +84,8 @@ class HikeDetailViewModel(
                 HikeDetailUiState.Content(
                     title = hike.routeName,
                     subtitle = "${shortDate(hike.date, LocalDate.now(clock))} · ${hike.difficulty.label}",
+                    journal = hike.completedAt != null,
+                    notes = hike.notes.trim().ifEmpty { null },
                     packed = items.count { it.isPacked },
                     total = items.size,
                     items = items,
