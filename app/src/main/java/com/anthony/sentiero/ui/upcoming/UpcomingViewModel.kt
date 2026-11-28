@@ -30,6 +30,7 @@ data class UpcomingRow(
     val relative: RelativeDay,
     val packed: Int,
     val total: Int,
+    val due: Boolean, // the hike date has come (decision 5): show "Mark as done" instead of progress
 )
 
 sealed interface UpcomingUiState {
@@ -56,6 +57,7 @@ class UpcomingViewModel(repo: TripRepository, clock: Clock) : ViewModel() {
                             relative = relativeDay(it.hike.date, today),
                             packed = it.packedCount,
                             total = it.totalCount,
+                            due = !it.hike.date.isAfter(today),
                         )
                     }
                 )
