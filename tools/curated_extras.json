@@ -1,0 +1,418 @@
+[
+ [
+  "Ain Ata",
+  "Bekaa",
+  33.43618,
+  35.77893,
+  [
+   "ain aata",
+   "ain ata",
+   "ayn ata",
+   "ein ata"
+  ]
+ ],
+ [
+  "Ain Hirsha",
+  "Bekaa",
+  33.45621,
+  35.7828,
+  [
+   "ain hircha",
+   "ain hirsha",
+   "ayn hirsha",
+   "ein hirsha"
+  ]
+ ],
+ [
+  "Aitanit",
+  "Bekaa",
+  33.56127,
+  35.67064,
+  [
+   "aita nit",
+   "aitanit",
+   "aytaneet",
+   "aytanit"
+  ]
+ ],
+ [
+  "Akkar el Atika",
+  "Akkar",
+  34.52486,
+  36.2418,
+  [
+   "aakkar el attiqa",
+   "akkar al atika",
+   "akkar al atiqa",
+   "akkar atika",
+   "akkar el atika",
+   "akkar el atiqa"
+  ]
+ ],
+ [
+  "Andqet",
+  "Akkar",
+  34.58707,
+  36.30576,
+  [
+   "aandaket",
+   "aandqet",
+   "andaket",
+   "andket",
+   "andqet"
+  ]
+ ],
+ [
+  "Annaya",
+  "Mount Lebanon",
+  34.11635,
+  35.754,
+  [
+   "aannaya",
+   "anaya",
+   "annaya",
+   "annaya monastery"
+  ]
+ ],
+ [
+  "Baskinta",
+  "Mount Lebanon",
+  33.945,
+  35.78801,
+  [
+   "baskenta",
+   "baskinata",
+   "baskinta",
+   "baskinte",
+   "biskinta"
+  ]
+ ],
+ [
+  "Chnaniir",
+  "Mount Lebanon",
+  34.00633,
+  35.66682,
+  [
+   "chnaniir",
+   "chnanir",
+   "shnaniir",
+   "shnanir"
+  ]
+ ],
+ [
+  "Chouwen",
+  "Mount Lebanon",
+  34.07364,
+  35.77552,
+  [
+   "chouane",
+   "chouene",
+   "chouwen",
+   "chouwen lake",
+   "shouane",
+   "shouwen"
+  ]
+ ],
+ [
+  "Diman",
+  "North Lebanon",
+  34.24568,
+  35.95139,
+  [
+   "al diman",
+   "diman",
+   "dimane",
+   "dimen",
+   "el diman"
+  ]
+ ],
+ [
+  "Fnaydek",
+  "Akkar",
+  34.47571,
+  36.18305,
+  [
+   "fnaidek",
+   "fnaideq",
+   "fnaydek",
+   "fnaydeq",
+   "fneidek"
+  ]
+ ],
+ [
+  "Ghbaleh",
+  "Mount Lebanon",
+  34.05369,
+  35.72272,
+  [
+   "ghbala",
+   "ghbale",
+   "ghbaleh",
+   "ghebaleh"
+  ]
+ ],
+ [
+  "Ghineh",
+  "Mount Lebanon",
+  34.04029,
+  35.7084,
+  [
+   "ghenneh",
+   "ghinah",
+   "ghine",
+   "ghineh"
+  ]
+ ],
+ [
+  "Horsh Ehden",
+  "North Lebanon",
+  34.30625,
+  35.99203,
+  [
+   "horch ehden",
+   "horsh",
+   "horsh ehden",
+   "horsh ehden nature reserve",
+   "horsh ihdin"
+  ]
+ ],
+ [
+  "Jeita",
+  "Mount Lebanon",
+  33.95095,
+  35.64475,
+  [
+   "jaita",
+   "jaitta",
+   "jeita",
+   "jeita grotto",
+   "jeitta"
+  ]
+ ],
+ [
+  "Jrebta",
+  "Mount Lebanon",
+  34.14062,
+  35.72131,
+  [
+   "jrabta",
+   "jrebta",
+   "jrebte"
+  ]
+ ],
+ [
+  "Karm Shbat",
+  "Akkar",
+  34.50822,
+  36.28219,
+  [
+   "karm chbat",
+   "karm shbat",
+   "karm sheibat"
+  ]
+ ],
+ [
+  "Kfarhouna",
+  "South Governorate",
+  33.49392,
+  35.5851,
+  [
+   "kfar houna",
+   "kfar huna",
+   "kfarhouna",
+   "kfarhuna"
+  ]
+ ],
+ [
+  "Kfarsghab",
+  "North Lebanon",
+  34.27848,
+  35.96272,
+  [
+   "kfar sghab",
+   "kfarsghab",
+   "kfarsghap"
+  ]
+ ],
+ [
+  "Laqlouq",
+  "Mount Lebanon",
+  34.13881,
+  35.87346,
+  [
+   "laklouk",
+   "laklouq",
+   "lakluk",
+   "laqlouq",
+   "laqluq"
+  ]
+ ],
+ [
+  "Mchati",
+  "Mount Lebanon",
+  34.04995,
+  35.76266,
+  [
+   "mchati",
+   "mechati",
+   "mishati",
+   "mshati"
+  ]
+ ],
+ [
+  "Mnaitra",
+  "Mount Lebanon",
+  34.07374,
+  35.88919,
+  [
+   "al mnaitra",
+   "el mnaitra",
+   "mnaitra",
+   "mnaytra"
+  ]
+ ],
+ [
+  "Moukhtara",
+  "Mount Lebanon",
+  33.65738,
+  35.61336,
+  [
+   "al moukhtara",
+   "el moukhtara",
+   "mokhtara",
+   "moukhtara",
+   "mukhtara"
+  ]
+ ],
+ [
+  "Mrosti",
+  "Mount Lebanon",
+  33.62264,
+  35.64859,
+  [
+   "mresti",
+   "mristi",
+   "mrosti",
+   "mrousti"
+  ]
+ ],
+ [
+  "Mseilha",
+  "North Lebanon",
+  34.27589,
+  35.69811,
+  [
+   "msailha",
+   "msaylha",
+   "mseilha",
+   "mseilha fort"
+  ]
+ ],
+ [
+  "Mtein",
+  "Mount Lebanon",
+  33.89307,
+  35.74365,
+  [
+   "al mtein",
+   "el mtein",
+   "mtayn",
+   "mtein",
+   "mteyn"
+  ]
+ ],
+ [
+  "Qadisha Valley",
+  "North Lebanon",
+  34.28182,
+  35.95475,
+  [
+   "kadicha",
+   "kadisha",
+   "kadisha valley",
+   "qadicha",
+   "qadisha",
+   "qadisha valley",
+   "wadi qadisha"
+  ]
+ ],
+ [
+  "Qannoubine",
+  "North Lebanon",
+  34.25041,
+  35.97083,
+  [
+   "kannoubine",
+   "qannoubin",
+   "qannoubine",
+   "qannoubine valley",
+   "qannubin",
+   "wadi qannoubine"
+  ]
+ ],
+ [
+  "Qornet es Sawda",
+  "North Lebanon",
+  34.30128,
+  36.11513,
+  [
+   "kornet es sawda",
+   "qornet",
+   "qornet al sawda",
+   "qornet el sawda",
+   "qornet es sawda",
+   "qurnat as sawda"
+  ]
+ ],
+ [
+  "Sir ed Danniyeh",
+  "North Lebanon",
+  34.38423,
+  36.02729,
+  [
+   "danniyeh",
+   "dinniyeh",
+   "sir al dinniyeh",
+   "sir danniyeh",
+   "sir dinniyeh",
+   "sir ed danniyeh",
+   "sir el dinniyeh"
+  ]
+ ],
+ [
+  "Smar Jbeil",
+  "North Lebanon",
+  34.21922,
+  35.68656,
+  [
+   "smar jbail",
+   "smar jbeil",
+   "smarjbeil"
+  ]
+ ],
+ [
+  "Wata el Joz",
+  "Mount Lebanon",
+  34.01527,
+  35.75741,
+  [
+   "wata al jawz",
+   "wata el jouz",
+   "wata el joz",
+   "watta al jawz",
+   "watta el joz"
+  ]
+ ],
+ [
+  "Zaarour",
+  "Mount Lebanon",
+  33.9225,
+  35.80248,
+  [
+   "zaarour",
+   "zaarour club",
+   "zaarur",
+   "zarour"
+  ]
+ ]
+]
