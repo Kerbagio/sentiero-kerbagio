@@ -3,6 +3,7 @@
 // unsaved changes (swipe, Back, scrim tap) asks "Discard your notes?" first (DR-2E).
 package com.anthony.sentiero.ui.detail
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -96,6 +97,9 @@ private fun MarkDoneSheet(viewModel: MarkDoneViewModel, onClose: () -> Unit, onS
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow, // DESIGN.md bottom-sheet
     ) {
+        // Back skips confirmValueChange in Material 3 (it hides the sheet directly), so with
+        // changes we catch it first: the newest enabled Back callback runs before the sheet's own.
+        BackHandler(enabled = ui.hasChanges) { askDiscard = true }
         Column(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
