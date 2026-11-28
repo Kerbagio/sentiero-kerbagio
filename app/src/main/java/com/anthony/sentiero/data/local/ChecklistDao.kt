@@ -30,4 +30,8 @@ interface ChecklistDao {
 
     @Query("DELETE FROM checklist_items WHERE id = :itemId")
     suspend fun delete(itemId: String)
+
+    /** The journal's "Anything you forgot?" ticks (2.6). */
+    @Query("UPDATE checklist_items SET forgotten = 1 WHERE trip_id = :tripId AND id IN (:ids)")
+    suspend fun markForgotten(tripId: String, ids: List<String>)
 }

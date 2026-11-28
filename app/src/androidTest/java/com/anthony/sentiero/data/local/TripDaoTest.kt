@@ -1,7 +1,9 @@
 // Instrumented test: runs on the phone because Room needs Android's real SQLite.
 // It uses an in-memory database, so every test starts empty and nothing touches the app's saved hikes.
-// Card: protects=ticks persist in Room and the aggregate counts follow; fails_when=`setPacked` or the
-// JOIN query breaks; no_claim=surviving a real process restart (in-memory database; the manual restart test covers it)
+// Card: protects=ticks persist in Room and the aggregate counts follow; the Completed list's order,
+// forgotten count and first forgotten item; completed hikes leave Upcoming; fails_when=`setPacked`,
+// the JOIN queries or their ORDER BY break; no_claim=surviving a real process restart (in-memory
+// database; the manual restart test covers it)
 package com.anthony.sentiero.data.local
 
 import androidx.room.Room
@@ -17,6 +19,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.Instant
 import java.time.LocalDate
 
 @RunWith(AndroidJUnit4::class)
@@ -65,5 +68,44 @@ class TripDaoTest {
         val after = db.tripDao().observeUpcoming().first().single()
         assertEquals(3, after.packedCount)
         assertEquals(12, after.totalCount)
+    }
+
+    private suspend fun completedHike(route: String, date: LocalDate, completedAt: String): String {
+        val id = repo.createHike(route, date, Difficulty.EASY)
+        db.tripDao().setCompletedAt(id, Instant.parse(completedAt))
+        return id
+    }
+
+    @Test
+    fun completedIsNewestDateFirstThenLatestMarkedDone() = runTest {
+        completedHike("Chouf Cedars", LocalDate.of(2026, 10, 25), "2026-10-25T18:00:00Z")
+        completedHike("Qadisha Valley", LocalDate.of(2026, 10, 31), "2026-10-31T17:00:00Z")
+        completedHike("Jabal Moussa", LocalDate.of(2026, 10, 31), "2026-11-01T09:00:00Z") // same date, marked later
+
+        val routes = db.tripDao().observeCompleted().first().map { it.trip.routeName }
+
+        assertEquals(listOf("Jabal Moussa", "Qadisha Valley", "Chouf Cedars"), routes)
+    }
+
+    @Test
+    fun completedCountsForgottenAndNamesTheFirstByPosition() = runTest {
+        val id = completedHike("Chouf Cedars", LocalDate.of(2026, 10, 25), "2026-10-25T18:00:00Z")
+        val items = db.checklistDao().observeItems(id).first() // Easy: 10 items, in position order
+        db.checklistDao().markForgotten(id, listOf(items[6].id, items[2].id, items[8].id))
+
+        val row = db.tripDao().observeCompleted().first().single()
+
+        assertEquals(10, row.totalCount)
+        assertEquals(3, row.forgottenCount)
+        assertEquals(items[2].label, row.firstForgotten) // lowest position, not the first marked
+    }
+
+    @Test
+    fun upcomingLeavesOutCompletedHikes() = runTest {
+        repo.createHike("Faraya Trail", LocalDate.of(2026, 12, 12), Difficulty.MODERATE)
+        completedHike("Chouf Cedars", LocalDate.of(2026, 10, 25), "2026-10-25T18:00:00Z")
+
+        assertEquals(listOf("Faraya Trail"), db.tripDao().observeUpcoming().first().map { it.trip.routeName })
+        assertEquals(listOf("Chouf Cedars"), db.tripDao().observeCompleted().first().map { it.trip.routeName })
     }
 }

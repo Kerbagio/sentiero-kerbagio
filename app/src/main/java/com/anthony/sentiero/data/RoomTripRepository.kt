@@ -12,6 +12,7 @@ import com.anthony.sentiero.data.local.SentieroDatabase
 import com.anthony.sentiero.data.local.TripDao
 import com.anthony.sentiero.data.local.TripEntity
 import com.anthony.sentiero.domain.Area
+import com.anthony.sentiero.domain.CompletedSummary
 import com.anthony.sentiero.domain.Difficulty
 import com.anthony.sentiero.domain.Hike
 import com.anthony.sentiero.domain.HikeSummary
@@ -30,6 +31,11 @@ class RoomTripRepository(
     override fun observeUpcoming(): Flow<List<HikeSummary>> =
         tripDao.observeUpcoming().map { rows ->
             rows.map { HikeSummary(it.trip.toHike(), it.packedCount, it.totalCount) }
+        }
+
+    override fun observeCompleted(): Flow<List<CompletedSummary>> =
+        tripDao.observeCompleted().map { rows ->
+            rows.map { CompletedSummary(it.trip.toHike(), it.totalCount, it.forgottenCount, it.firstForgotten) }
         }
 
     override fun observeHike(id: String): Flow<Hike?> =
@@ -108,7 +114,7 @@ class RoomTripRepository(
         )
     }
 
-    private fun TripEntity.toHike() = Hike(id, routeName, date, difficulty, area = toArea(), completedAt = completedAt)
+    private fun TripEntity.toHike() = Hike(id, routeName, date, difficulty, area = toArea(), notes = notes, completedAt = completedAt)
 
     /** An area only when all three columns are set; otherwise the hike has none. */
     private fun TripEntity.toArea(): Area? =

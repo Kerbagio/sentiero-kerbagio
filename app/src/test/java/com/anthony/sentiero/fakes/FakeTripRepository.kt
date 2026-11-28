@@ -5,6 +5,7 @@ package com.anthony.sentiero.fakes
 
 import com.anthony.sentiero.data.TripRepository
 import com.anthony.sentiero.domain.Area
+import com.anthony.sentiero.domain.CompletedSummary
 import com.anthony.sentiero.domain.Difficulty
 import com.anthony.sentiero.domain.Hike
 import com.anthony.sentiero.domain.HikeSummary
@@ -25,6 +26,8 @@ class FakeTripRepository(
     val createdAreas = mutableListOf<Area?>()
 
     override fun observeUpcoming(): Flow<List<HikeSummary>> = flowOf(emptyList())
+    val completed = MutableStateFlow<List<CompletedSummary>>(emptyList())
+    override fun observeCompleted(): Flow<List<CompletedSummary>> = completed
     override fun observeHike(id: String): Flow<Hike?> = hike
     override fun observeItems(tripId: String): Flow<List<PackingItem>> = items
 

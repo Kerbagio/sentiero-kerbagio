@@ -19,6 +19,7 @@ data class Hike(
     val date: LocalDate,
     val difficulty: Difficulty,
     val area: Area? = null, // null = no place picked, so no forecast
+    val notes: String = "", // the trail journal, written at Mark as done (2.6)
     val completedAt: Instant? = null, // set by Mark as done (2.6); null = still upcoming
 )
 
@@ -27,6 +28,9 @@ data class Area(val label: String, val latitude: Double, val longitude: Double)
 
 /** One row on the Upcoming list: the hike plus how much of its list is packed. */
 data class HikeSummary(val hike: Hike, val packedCount: Int, val totalCount: Int)
+
+/** One row on the Completed list: the hike plus what it forgot (2.5). */
+data class CompletedSummary(val hike: Hike, val totalCount: Int, val forgottenCount: Int, val firstForgotten: String?)
 
 /** One row of a packing list. The flags are used from Spec 2 on (memory tag, journal). */
 data class PackingItem(

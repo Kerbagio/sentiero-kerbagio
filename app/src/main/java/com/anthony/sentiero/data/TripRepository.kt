@@ -4,6 +4,7 @@
 package com.anthony.sentiero.data
 
 import com.anthony.sentiero.domain.Area
+import com.anthony.sentiero.domain.CompletedSummary
 import com.anthony.sentiero.domain.Difficulty
 import com.anthony.sentiero.domain.Hike
 import com.anthony.sentiero.domain.HikeSummary
@@ -13,6 +14,7 @@ import java.time.LocalDate
 
 interface TripRepository {
     fun observeUpcoming(): Flow<List<HikeSummary>>
+    fun observeCompleted(): Flow<List<CompletedSummary>>
     fun observeHike(id: String): Flow<Hike?>
     fun observeItems(tripId: String): Flow<List<PackingItem>>
 
