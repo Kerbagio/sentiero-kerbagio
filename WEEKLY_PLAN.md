@@ -122,10 +122,10 @@ No planned work was done this week. 2.1 had already been built on 14 Nov; 2.2-2.
 
 ## Week 5 — Mon 30 Nov – Sun 6 Dec · Completed, Mark as done, Delete → `p1-complete`, then chips
 **Planned: ~18 h**
-- [ ] 2.5 `observeCompleted` query + mapping + TripDaoTest ×3 (1 h)
-- [ ] 2.5 `Completed` route, bottom bar, `openTab` (1 h)
-- [ ] 2.5 CompletedScreen + ViewModel (rows, empty state), `shortDate` + DateLabelsTest (1.5 h)
-- [ ] 2.5 Journal mode (read-only) + due rows on Upcoming (1.5 h)
+- [x] 2.5 `observeCompleted` query + mapping + TripDaoTest ×3 (1 h)
+- [x] 2.5 `Completed` route, bottom bar, `openTab` (1 h)
+- [x] 2.5 CompletedScreen + ViewModel (rows, empty state), `shortDate` + DateLabelsTest (1.5 h)
+- [x] 2.5 Journal mode (read-only) + due rows on Upcoming (1.5 h) *(Accept 1-6 checked on the phone Sat 28 Nov; TripDaoTest 5/5 on the phone, 50/50 JVM tests)*
 - [ ] 2.6 Repository: `journalSource`, the `saveJournal` transaction, `reopenHike` + tests ×3 (2 h)
 - [ ] 2.6 MarkDoneViewModel (draft, `hasChanges`, double-tap guard) + tests ×3 (2 h)
 - [ ] 2.6 MarkDoneSheet + the discard gate (2 h)
