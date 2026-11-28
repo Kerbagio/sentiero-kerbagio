@@ -19,6 +19,9 @@ interface TripRepository {
     /** Saves the hike (with its [area], if one was picked) and its starting packing list together. Returns the new hike's id. */
     suspend fun createHike(routeName: String, date: LocalDate, difficulty: Difficulty, area: Area? = null): String
 
+    /** Gives an existing hike its area (the Add-area sheet on the detail screen). */
+    suspend fun setArea(id: String, area: Area)
+
     /** Saves [packed] as-is (absolute value), so the last tap always wins. */
     suspend fun setPacked(itemId: String, packed: Boolean)
 

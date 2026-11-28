@@ -57,6 +57,9 @@ class RoomTripRepository(
         return trip.id
     }
 
+    override suspend fun setArea(id: String, area: Area) =
+        tripDao.setArea(id, area.label, area.latitude, area.longitude)
+
     override suspend fun setPacked(itemId: String, packed: Boolean) =
         checklistDao.setPacked(itemId, packed)
 
@@ -105,7 +108,7 @@ class RoomTripRepository(
         )
     }
 
-    private fun TripEntity.toHike() = Hike(id, routeName, date, difficulty, area = toArea())
+    private fun TripEntity.toHike() = Hike(id, routeName, date, difficulty, area = toArea(), completedAt = completedAt)
 
     /** An area only when all three columns are set; otherwise the hike has none. */
     private fun TripEntity.toArea(): Area? =

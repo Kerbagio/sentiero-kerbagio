@@ -4,19 +4,14 @@
 // no_claim=Room writes the three columns (instrumented tests cover the database)
 package com.anthony.sentiero.ui.form
 
-import com.anthony.sentiero.data.TripRepository
 import com.anthony.sentiero.domain.Area
 import com.anthony.sentiero.domain.Difficulty
-import com.anthony.sentiero.domain.Hike
-import com.anthony.sentiero.domain.HikeSummary
-import com.anthony.sentiero.domain.PackingItem
 import com.anthony.sentiero.domain.Place
 import com.anthony.sentiero.domain.PlaceSearchResult
+import com.anthony.sentiero.fakes.FakeTripRepository
 import com.anthony.sentiero.fakes.FakeWeatherRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -27,25 +22,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
-
-/** Remembers the area each createHike call received. */
-private class RecordingTripRepository : TripRepository {
-    val createdAreas = mutableListOf<Area?>()
-
-    override suspend fun createHike(routeName: String, date: LocalDate, difficulty: Difficulty, area: Area?): String {
-        createdAreas += area
-        return "new-hike"
-    }
-
-    // Not used by these tests.
-    override fun observeUpcoming(): Flow<List<HikeSummary>> = emptyFlow()
-    override fun observeHike(id: String): Flow<Hike?> = emptyFlow()
-    override fun observeItems(tripId: String): Flow<List<PackingItem>> = emptyFlow()
-    override suspend fun setPacked(itemId: String, packed: Boolean) = Unit
-    override suspend fun addItem(tripId: String, label: String) = false
-    override suspend fun deleteItem(itemId: String): PackingItem? = null
-    override suspend fun restoreItem(tripId: String, item: PackingItem) = Unit
-}
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HikeFormViewModelTest {
@@ -68,7 +44,7 @@ class HikeFormViewModelTest {
     @Test
     fun unpickedTextSavesWithoutAnAreaAndAPickedPlaceIsSaved() = runTest(dispatcher) {
         val bsharri = Place("Bsharri", "North Lebanon", "Lebanon", 34.25, 36.01)
-        val repo = RecordingTripRepository()
+        val repo = FakeTripRepository()
         val weather = FakeWeatherRepository(search = { PlaceSearchResult.Found(listOf(bsharri)) })
 
         // Typed, even searched, but never picked: saves with no area.

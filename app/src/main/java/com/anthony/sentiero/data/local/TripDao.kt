@@ -35,4 +35,8 @@ interface TripDao {
 
     @Insert
     suspend fun insertTrip(trip: TripEntity)
+
+    /** The three area columns are always written together (Add area, 2.4). */
+    @Query("UPDATE trips SET area_label = :label, latitude = :lat, longitude = :lon WHERE id = :id")
+    suspend fun setArea(id: String, label: String?, lat: Double?, lon: Double?)
 }
