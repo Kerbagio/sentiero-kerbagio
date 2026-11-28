@@ -9,6 +9,8 @@ import com.anthony.sentiero.domain.CompletedSummary
 import com.anthony.sentiero.domain.Difficulty
 import com.anthony.sentiero.domain.Hike
 import com.anthony.sentiero.domain.HikeSummary
+import com.anthony.sentiero.domain.JournalDraft
+import com.anthony.sentiero.domain.JournalSource
 import com.anthony.sentiero.domain.PackingItem
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,6 +46,20 @@ class FakeTripRepository(
         setPackedCalls += itemId to packed
         items.value = items.value.map { if (it.id == itemId) it.copy(isPacked = packed) else it }
     }
+
+    /** What the next saveJournal does: nothing (the default), or throw to simulate a failed save. */
+    var saveJournalFailure: Exception? = null
+    val savedJournals = mutableListOf<Pair<JournalDraft, Boolean>>()
+
+    override suspend fun journalSource(id: String): JournalSource? =
+        hike.value?.let { JournalSource(it.notes, items.value) }
+
+    override suspend fun saveJournal(id: String, draft: JournalDraft, markDone: Boolean) {
+        saveJournalFailure?.let { throw it }
+        savedJournals += draft to markDone
+    }
+
+    override suspend fun reopenHike(id: String) = Unit
 
     // Not needed by the current tests; they exist so the fake matches the interface.
     override suspend fun addItem(tripId: String, label: String) = false

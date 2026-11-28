@@ -25,7 +25,7 @@ class AppContainer(context: Context) {
 
     private val db = Room.databaseBuilder(context, SentieroDatabase::class.java, "sentiero.db").build()
 
-    val tripRepository: TripRepository = RoomTripRepository(db, db.tripDao(), db.checklistDao())
+    val tripRepository: TripRepository = RoomTripRepository(db, db.tripDao(), db.checklistDao(), clock)
 
     // One HTTP client (default 10 s timeouts) shared by both Open-Meteo hosts.
     private val httpClient = OkHttpClient()

@@ -32,6 +32,20 @@ data class HikeSummary(val hike: Hike, val packedCount: Int, val totalCount: Int
 /** One row on the Completed list: the hike plus what it forgot (2.5). */
 data class CompletedSummary(val hike: Hike, val totalCount: Int, val forgottenCount: Int, val firstForgotten: String?)
 
+/** What the Mark-as-done sheet opens with: the saved notes and the list, in position order (2.6). */
+data class JournalSource(val notes: String, val items: List<PackingItem>)
+
+/** The sheet's edits, saved in one transaction: notes, forgotten ids, removed and added rows (2.6, 2.10). */
+data class JournalDraft(
+    val notes: String,
+    val forgottenIds: Set<String>,
+    val removedIds: Set<String> = emptySet(),
+    val added: List<NewItem> = emptyList(),
+)
+
+/** A row added in the sheet ("+ Add something you forgot", 2.10); its id is made when it is added. */
+data class NewItem(val id: String, val label: String, val forgotten: Boolean)
+
 /** One row of a packing list. The flags are used from Spec 2 on (memory tag, journal). */
 data class PackingItem(
     val id: String,

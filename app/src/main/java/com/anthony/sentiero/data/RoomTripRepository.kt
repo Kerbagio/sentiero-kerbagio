@@ -16,10 +16,14 @@ import com.anthony.sentiero.domain.CompletedSummary
 import com.anthony.sentiero.domain.Difficulty
 import com.anthony.sentiero.domain.Hike
 import com.anthony.sentiero.domain.HikeSummary
+import com.anthony.sentiero.domain.JournalDraft
+import com.anthony.sentiero.domain.JournalSource
 import com.anthony.sentiero.domain.PackingItem
 import com.anthony.sentiero.domain.templateFor
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
 
@@ -27,6 +31,7 @@ class RoomTripRepository(
     private val db: SentieroDatabase,
     private val tripDao: TripDao,
     private val checklistDao: ChecklistDao,
+    private val clock: Clock = Clock.systemDefaultZone(), // when "Mark as done" happened; tests pass a fixed one
 ) : TripRepository {
     override fun observeUpcoming(): Flow<List<HikeSummary>> =
         tripDao.observeUpcoming().map { rows ->
@@ -75,6 +80,31 @@ class RoomTripRepository(
         insertAppended(tripId, UUID.randomUUID().toString(), clean, forgotten = false, addedAfterHike = false)
         return true
     }
+
+    override suspend fun journalSource(id: String): JournalSource? {
+        val trip = tripDao.getTrip(id) ?: return null
+        return JournalSource(trip.notes, checklistDao.getItems(id).map { it.toPackingItem() })
+    }
+
+    /**
+     * One transaction (T3): notes, forgotten flags, removed and added rows, and (with [markDone])
+     * the completion all land together, or none of them do.
+     */
+    override suspend fun saveJournal(id: String, draft: JournalDraft, markDone: Boolean) {
+        db.withTransaction {
+            tripDao.setNotes(id, draft.notes)
+            checklistDao.clearForgotten(id)
+            if (draft.forgottenIds.isNotEmpty()) checklistDao.markForgotten(id, draft.forgottenIds.toList())
+            if (draft.removedIds.isNotEmpty()) checklistDao.deleteAddedAfterHike(id, draft.removedIds.toList())
+            draft.added.forEach { insertAppended(id, it.id, it.label, forgotten = it.forgotten, addedAfterHike = true) }
+            if (markDone) {
+                tripDao.setCompletedAt(id, Instant.now(clock))
+                tripDao.setReminderOn(id, false) // decision 6; the scheduler's cancel comes with 2.16
+            }
+        }
+    }
+
+    override suspend fun reopenHike(id: String) = tripDao.setCompletedAt(id, null)
 
     override suspend fun deleteItem(itemId: String): PackingItem? = db.withTransaction {
         val item = checklistDao.getItem(itemId) ?: return@withTransaction null

@@ -60,6 +60,16 @@ interface TripDao {
     @Insert
     suspend fun insertTrip(trip: TripEntity)
 
+    @Query("SELECT * FROM trips WHERE id = :id")
+    suspend fun getTrip(id: String): TripEntity?
+
+    @Query("UPDATE trips SET notes = :notes WHERE id = :id")
+    suspend fun setNotes(id: String, notes: String)
+
+    /** Decision 6: Mark as done also turns the reminder off (2.16). */
+    @Query("UPDATE trips SET reminder_on = :on WHERE id = :id")
+    suspend fun setReminderOn(id: String, on: Boolean)
+
     /** Mark as done (2.6) sets it; Undo and Move back clear it. */
     @Query("UPDATE trips SET completed_at = :at WHERE id = :id")
     suspend fun setCompletedAt(id: String, at: Instant?)

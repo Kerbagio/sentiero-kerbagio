@@ -8,6 +8,8 @@ import com.anthony.sentiero.domain.CompletedSummary
 import com.anthony.sentiero.domain.Difficulty
 import com.anthony.sentiero.domain.Hike
 import com.anthony.sentiero.domain.HikeSummary
+import com.anthony.sentiero.domain.JournalDraft
+import com.anthony.sentiero.domain.JournalSource
 import com.anthony.sentiero.domain.PackingItem
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
@@ -29,6 +31,15 @@ interface TripRepository {
 
     /** Appends an unpacked item at the end. Returns false (and writes nothing) if [label] is blank. */
     suspend fun addItem(tripId: String, label: String): Boolean
+
+    /** The saved notes and list, read once when the Mark-as-done sheet opens; null if the hike is gone. */
+    suspend fun journalSource(id: String): JournalSource?
+
+    /** Saves the sheet's draft in one transaction; with [markDone] the hike also moves to Completed. */
+    suspend fun saveJournal(id: String, draft: JournalDraft, markDone: Boolean)
+
+    /** Undo of Mark as done: back to Upcoming, keeping notes, flags and added items (rule 5). */
+    suspend fun reopenHike(id: String)
 
     /** Deletes the item and returns it as it was, for Undo; null if it was already gone. */
     suspend fun deleteItem(itemId: String): PackingItem?

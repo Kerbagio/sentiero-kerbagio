@@ -31,6 +31,16 @@ interface ChecklistDao {
     @Query("DELETE FROM checklist_items WHERE id = :itemId")
     suspend fun delete(itemId: String)
 
+    @Query("SELECT * FROM checklist_items WHERE trip_id = :tripId ORDER BY position ASC, id ASC")
+    suspend fun getItems(tripId: String): List<ChecklistItemEntity>
+
+    @Query("UPDATE checklist_items SET forgotten = 0 WHERE trip_id = :tripId")
+    suspend fun clearForgotten(tripId: String)
+
+    /** ENG-R10: only rows added after the hike can be removed here, never template items. */
+    @Query("DELETE FROM checklist_items WHERE trip_id = :tripId AND added_after_hike = 1 AND id IN (:ids)")
+    suspend fun deleteAddedAfterHike(tripId: String, ids: List<String>)
+
     /** The journal's "Anything you forgot?" ticks (2.6). */
     @Query("UPDATE checklist_items SET forgotten = 1 WHERE trip_id = :tripId AND id IN (:ids)")
     suspend fun markForgotten(tripId: String, ids: List<String>)
