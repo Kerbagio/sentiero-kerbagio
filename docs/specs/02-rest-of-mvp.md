@@ -78,8 +78,13 @@ Rule coverage before and after this epic:
     - `unitTests.isReturnDefaultValues = true`, so `android.util.Log` in repositories doesn't break JVM tests.
 13. **Landmark map (added 28 Nov, 2.18).** The professor suggested a map of famous hiking spots with their trails. Premise 3 ("no free, reliable trail API exists") is refined, not dropped: OpenStreetMap has the trails, but the live Overpass API was too slow and unreliable on 28 Nov, so the data is captured once and bundled. At runtime, the network is used only for map tiles (OpenFreeMap, no key) and the forecast. Still no device location, no live navigation. MapLibre is outside the course slides, like Navigation Compose: learn it and be ready to explain the `AndroidView` wrapper.
 
-14. **Lebanon only, with Lebanese spellings (added 28 Nov at your request, in 2.3).** The place search sends `countryCode=LB`, so "Faraya" no longer lists Guinea first. Before searching, `domain/PlaceAliases.kt` maps common spellings that Open-Meteo doesn't know to one it does ("Bcharre" → "Bsharri", "Jbeil" → "Byblos", "Barouk" → "Baruk"). The table lists 265 spellings for 67 places, each checked against the live API on 28 Nov: the target returned a Lebanese place and the variant returned none. The trade-off: no places outside Lebanon, which fits the app and the landmark map (2.18).
-    - **Extra places (added the same day).** About 110 hiking villages and spots (mostly on the Lebanon Mountain Trail) were checked against Open-Meteo; 33 it doesn't list (Baskinta, Laqlouq, Diman, Chouwen, Jeita, Qadisha, Qannoubine, Horsh Ehden, Qornet es Sawda, Zaarour, Mtein, Moukhtara...) are bundled in `domain/ExtraPlaces.kt` with OpenStreetMap coordinates (Nominatim, checked once). `searchPlaces` returns an exact extra first, then Open-Meteo's places, then extras that only start with the text (3+ letters), at most 5. The forecast only needs coordinates, so these work like any other area. Credit: "Place data © OpenStreetMap contributors" (README). Not found anywhere: Qammouaa, Kfarbnine, Ouyoun el Simane.
+14. **Lebanon only, with Lebanese spellings (added 28 Nov at your request, in 2.3).** The place search sends `countryCode=LB`, so "Faraya" no longer lists Guinea first. Lebanese names are written many ways in Latin letters, so the search runs in this order and stops at the first step that finds something:
+    1. **The typed text**, exactly as typed. A name Open-Meteo knows is therefore never rewritten.
+    2. **The known spelling** for a listed variant: 7,619 spellings ("Bcharre", "Becharre", "Besherri" → "Bsharri"; "Baskinta" → "Beskinta"; "Jbeil" → "Byblos").
+    3. **The skeleton match** for spellings in no list: vowels, ch/sh/c, q/k, a final h, "el/al" and doubled letters are removed ("Beskenta" → bsknt → "Beskinta"). Used only when exactly one place has that skeleton of 3+ letters.
+    - **Extra places** that Open-Meteo doesn't list at all (16, from OpenStreetMap: Laqlouq, Jeita, Qadisha Valley, Qannoubine, Horsh Ehden, Qornet es Sawda, Zaarour, Mtein...) are added to the results with their coordinates; the forecast only needs coordinates.
+    - **Where the data comes from:** `tools/build_place_data.py` reads GeoNames' Lebanon file (CC BY 4.0) with every place's alternate spellings, checks each of its 3,712 populated places against Open-Meteo once (all found), adds the hand-checked lists in `tools/curated_*.json`, and writes `app/src/main/resources/places/` (aliases, extra places, known names). A spelling that points to two different places is left out. Rerun it to refresh the data.
+    - The trade-off: no places outside Lebanon, which fits the app and the landmark map (2.18). Credits in the README: GeoNames and OpenStreetMap.
 
 ## Proposed Change
 
@@ -485,7 +490,7 @@ sealed interface AreaFieldUi { data class Editing(val text: String, val phase: S
 6. Picking "Bsharri" shows "Bsharri, North Lebanon" read-only with ✕. ✕ returns to an empty field with the helper.
 7. Rotation with results on screen keeps the text and the results.
 8. Tapping Save while a search is loading opens the new hike at once, without an area.
-9. "Bcharre" finds "Bsharri, North Lebanon", "Jbeil" finds Byblos, and "Baskinta" finds "Baskinta, Mount Lebanon" from the extra places (decision 14).
+9. "Bcharre" finds "Bsharri, North Lebanon", "Jbeil" finds Byblos, "Beskenta" (in no list) finds "Beskinta", "Laklouk" finds the extra place Laqlouq, and "Faraya" is searched unchanged (decision 14).
 
 **Tests**
 - `AreaSearchStateTest` +4:
@@ -1157,7 +1162,7 @@ Per-component splits are in each child.
 | `.../data/remote/OpenMeteoApi.kt`, `Dtos.kt` | `GeocodingApi`, `ForecastApi`, DTOs (2.2) |
 | `.../data/local/TripDao.kt`, `ChecklistDao.kt` | queries from Shared contracts (2.1, 2.4-2.7, 2.14, 2.16) |
 | `.../domain/Models.kt` | `Area`, extended `Hike` and `PackingItem`, `CompletedSummary`, `ListSource`, `CreateResult`, journal types |
-| `.../domain/Place.kt`, `PlaceAliases.kt`, `ExtraPlaces.kt` (decision 14), `ForecastCardPolicy.kt`, `SuggestionRules.kt`, `JournalRules.kt`, `DateLabels.kt`, `ReminderTime.kt` | pure rules |
+| `.../domain/Place.kt`, `PlaceAliases.kt`, `ExtraPlaces.kt`, `PlaceSkeleton.kt`, `PlaceData.kt` (decision 14), `ForecastCardPolicy.kt`, `SuggestionRules.kt`, `JournalRules.kt`, `DateLabels.kt`, `ReminderTime.kt` | pure rules |
 | `.../reminder/ReminderScheduler.kt`, `ReminderWorker.kt`, `Notifications.kt` | 2.16 |
 | `.../ui/nav/Routes.kt`, `SentieroNavHost.kt`, `SentieroBottomBar.kt` | `Completed`, route flags, tabs (2.5, 2.9), `Landmarks` + `landmarkId` (2.18) |
 | `.../ui/components/AreaSearchState.kt`, `AreaSearchField.kt`, `MemoryTag.kt` | 2.3, 2.9 |
