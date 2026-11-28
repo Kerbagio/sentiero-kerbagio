@@ -12,9 +12,10 @@ The demonstrated feature: **create a hike, complete its packing items, and see t
 - **New hike:** route name, a date from the Material 3 calendar, and a difficulty (Easy / Moderate / Hard). Save stays disabled until all three are set.
 - **Packing checklist:** each hike starts with 10, 12 or 14 items depending on its difficulty. Every tick is saved immediately, and "Packing · 3 of 12" shows the progress.
 - **Upcoming:** hikes sorted by date, each with its packing progress. Tap one to open it.
-- **Saved on the phone:** hikes and ticks are stored in a Room (SQLite) database, so they survive closing or force-stopping the app. Only the area search needs internet.
+- **Saved on the phone:** hikes and ticks are stored in a Room (SQLite) database, so they survive closing or force-stopping the app. Only the area search and the forecast need internet.
 - Since the midterm: you can add your own items, and delete items with Undo.
 - **Area (optional)** on the New hike form: type a village or town, tap Search, and pick the right match from Open-Meteo's place search (for example "Bsharri, North Lebanon"). The hike saves the area for its forecast. Without a pick, the hike still saves, just without an area. Offline, the field shows "Couldn't search right now." with Retry.
+- **Forecast panel** on the hike detail: for a hike with an area dated within the next 16 days, it shows the day's forecast from Open-Meteo ("1° to 6° · Rain 31% · Wind 12 km/h · UV 3"). A hike without an area offers **Add area**. A hike further out says when the forecast becomes available, and a past hike shows no panel. Offline: "Couldn't load the forecast." + "You're offline." + Retry. It fetches once per area and date, so ticking items or rotating never calls the API again.
 
 **Out of scope:** live navigation, location tracking, emergency guidance and safety guarantees.
 
@@ -39,14 +40,14 @@ From the command line instead:
 ## Tests
 
 ```
-./gradlew test                  # JVM unit tests: TemplatesTest, HikeDetailViewModelTest, HikeFormViewModelTest, PlaceTest,
+./gradlew test                  # JVM unit tests: TemplatesTest, HikeDetailViewModelTest, HikeFormViewModelTest, PlaceTest, ForecastCardPolicyTest, ForecastFormatTest,
                                 #   AreaSearchStateTest, JsonFixturesTest, WeatherRepositoryTest (all offline: saved JSON + fakes)
 ./gradlew connectedAndroidTest  # on a device: TripDaoTest, RoomTripRepositoryTest
 ```
 
 ## How it's built
 
-Kotlin, Jetpack Compose, Material 3, Navigation Compose (type-safe routes), ViewModel + StateFlow, Room, and Retrofit with kotlinx.serialization for the Open-Meteo weather API (free, no key; the weather data layer is built, its screens come next).
+Kotlin, Jetpack Compose, Material 3, Navigation Compose (type-safe routes), ViewModel + StateFlow, Room, and Retrofit with kotlinx.serialization for the Open-Meteo weather API (free, no key): place search on the New hike form and the forecast panel on the detail screen.
 
 ```
 Screens (Compose) → ViewModel (StateFlow) → Repository → DAO (Room) → sentiero.db on the phone
