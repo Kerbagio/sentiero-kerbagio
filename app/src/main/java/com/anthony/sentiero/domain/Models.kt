@@ -3,6 +3,7 @@
 // The repository converts Room entities into these at its boundary.
 package com.anthony.sentiero.domain
 
+import java.time.Instant
 import java.time.LocalDate
 
 /** Room stores this enum as TEXT by its name (EASY, MODERATE, HARD). */
@@ -18,6 +19,7 @@ data class Hike(
     val date: LocalDate,
     val difficulty: Difficulty,
     val area: Area? = null, // null = no place picked, so no forecast
+    val completedAt: Instant? = null, // set by Mark as done (2.6); null = still upcoming
 )
 
 /** Where the forecast is fetched for: a picked place's label and coordinates (Spec 2). */
