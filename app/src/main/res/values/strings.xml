@@ -45,6 +45,20 @@
     <string name="area_search_failed">Couldn\'t search right now.</string>
     <string name="retry">Retry</string>
 
+    <!-- Forecast panel and Add area (2.4) -->
+    <string name="forecast_no_area">Add an area to see the forecast.</string>
+    <string name="add_area">Add area</string>
+    <string name="forecast_too_far">Forecast available from %1$s.</string>
+    <string name="forecast_loading">Getting the forecast for %1$s…</string>
+    <!-- "Forecast for Bsharri, North Lebanon · Sat 5 Dec" -->
+    <string name="forecast_title">Forecast for %1$s · %2$s</string>
+    <!-- "6° to 14° · Rain 10% · Wind 18 km/h · UV 3" -->
+    <string name="forecast_values">%1$s to %2$s · Rain %3$s · Wind %4$s · UV %5$s</string>
+    <string name="forecast_attribution">Forecast from Open-Meteo. Always check conditions before you go.</string>
+    <string name="forecast_failed">Couldn\'t load the forecast.</string>
+    <string name="forecast_no_row">No forecast for this date yet.</string>
+    <string name="forecast_offline">You\'re offline.</string>
+
     <!-- Hike detail -->
     <string name="packing_progress">Packing · %1$d of %2$d</string>
     <string name="hike_not_found">This hike no longer exists.</string>

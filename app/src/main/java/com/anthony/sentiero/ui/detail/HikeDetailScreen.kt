@@ -1,5 +1,5 @@
-// UI layer (screen): the saved hike and its packing checklist. It only draws
-// HikeDetailViewModel's state and reports ticks, adds and deletes; it never writes to the database itself.
+// UI layer (screen): the saved hike, its forecast panel and its packing checklist. It only draws
+// HikeDetailViewModel's state and reports ticks, adds, deletes and area picks; it never writes to the database itself.
 package com.anthony.sentiero.ui.detail
 
 import androidx.compose.foundation.layout.Column
@@ -24,6 +24,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -36,7 +37,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -47,6 +51,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.anthony.sentiero.R
 import com.anthony.sentiero.domain.PackingItem
+import com.anthony.sentiero.ui.components.AreaSearchField
+import java.time.LocalDate
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.union
@@ -60,6 +66,9 @@ fun HikeDetailScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val addText by viewModel.addText.collectAsStateWithLifecycle()
+    val forecast by viewModel.forecast.collectAsStateWithLifecycle()
+    val today = remember { LocalDate.now() } // only for date labels; the ViewModel decides with its clock
+    var showAddArea by rememberSaveable { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
 
@@ -119,6 +128,17 @@ fun HikeDetailScreen(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        // DR-1B order: title, date line, forecast panel, then packing.
+                        ForecastPanel(
+                            panel = forecast,
+                            today = today,
+                            onAddArea = {
+                                viewModel.addAreaSearch.clear() // the sheet always opens empty
+                                showAddArea = true
+                            },
+                            onRetry = viewModel::retryForecast,
+                            modifier = Modifier.padding(top = 16.dp),
+                        )
                         if (s.total == 0) {
                             // Zero items (DR-2B): no "0 of 0" header, just an invitation to add.
                             Text(
@@ -156,6 +176,41 @@ fun HikeDetailScreen(
                     )
                 }
             }
+        }
+    }
+
+    if (showAddArea) {
+        AddAreaSheet(viewModel, onDismiss = { showAddArea = false })
+    }
+}
+
+/** "Add area": the same search field as the form; picking a place saves it and closes the sheet. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AddAreaSheet(viewModel: HikeDetailViewModel, onDismiss: () -> Unit) {
+    val areaUi by viewModel.addAreaSearch.ui.collectAsStateWithLifecycle()
+    ModalBottomSheet(
+        onDismissRequest = onDismiss, // dismissing writes nothing
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
+            Text(
+                stringResource(R.string.add_area),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(bottom = 16.dp),
+            )
+            AreaSearchField(
+                ui = areaUi,
+                onTextChange = viewModel.addAreaSearch::onTextChange,
+                onSubmit = viewModel.addAreaSearch::submit,
+                onRetry = viewModel.addAreaSearch::retry,
+                onPick = { place ->
+                    viewModel.onAreaPicked(place)
+                    onDismiss()
+                },
+                onClear = viewModel.addAreaSearch::clear,
+                unpickedHint = null,
+            )
         }
     }
 }
