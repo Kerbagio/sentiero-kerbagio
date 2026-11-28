@@ -78,6 +78,8 @@ Rule coverage before and after this epic:
     - `unitTests.isReturnDefaultValues = true`, so `android.util.Log` in repositories doesn't break JVM tests.
 13. **Landmark map (added 28 Nov, 2.18).** The professor suggested a map of famous hiking spots with their trails. Premise 3 ("no free, reliable trail API exists") is refined, not dropped: OpenStreetMap has the trails, but the live Overpass API was too slow and unreliable on 28 Nov, so the data is captured once and bundled. At runtime, the network is used only for map tiles (OpenFreeMap, no key) and the forecast. Still no device location, no live navigation. MapLibre is outside the course slides, like Navigation Compose: learn it and be ready to explain the `AndroidView` wrapper.
 
+14. **Lebanon only, with Lebanese spellings (added 28 Nov at your request, in 2.3).** The place search sends `countryCode=LB`, so "Faraya" no longer lists Guinea first. Before searching, `domain/PlaceAliases.kt` maps common spellings that Open-Meteo doesn't know to one it does ("Bcharre" → "Bsharri", "Jbeil" → "Byblos", "Barouk" → "Baruk"). The table lists 265 spellings for 67 places, each checked against the live API on 28 Nov: the target returned a Lebanese place and the variant returned none. Places Open-Meteo doesn't list at all (Baskinta, Laqlouq, Diman, Chouwen, Jeita, Qadisha, Zaarour) keep the "Try the nearest village or town." hint. The trade-off: no places outside Lebanon, which fits the app and the landmark map (2.18).
+
 ## Proposed Change
 
 Final architecture (one direction, as in the week 6/8 slides):
@@ -196,7 +198,8 @@ suspend fun deleteAddedAfterHike(tripId: String, ids: List<String>)             
 ```kotlin
 interface GeocodingApi {   // base URL https://geocoding-api.open-meteo.com/
     @GET("v1/search")
-    suspend fun search(@Query("name") name: String, @Query("count") count: Int = 5,
+    suspend fun search(@Query("name") name: String, @Query("countryCode") countryCode: String,  // "LB", decision 14
+                       @Query("count") count: Int = 5,
                        @Query("language") language: String = "en", @Query("format") format: String = "json"): GeocodingResponseDto
 }
 interface ForecastApi {    // base URL https://api.open-meteo.com/
@@ -243,6 +246,7 @@ sealed interface ForecastResult { data class Day(val forecast: DailyForecast) : 
     data object NoRowForDate : ForecastResult; data class Failed(val failure: WeatherFailure) : ForecastResult }
 ```
 - **`searchPlaces`:**
+  - Sends `placeSearchQuery(query)` (the Lebanese spelling table) with `countryCode = "LB"` (decision 14). The log line shows `(typed …)` when the spelling was mapped.
   - `results.orEmpty()` mapped (admin1 → region), first 5, in API order. Empty → `NoMatch`.
 - **`dailyForecast`:**
   - Index = `daily.time.indexOf(date.toString())`. A missing `daily` or index −1 → `NoRowForDate`.
@@ -473,13 +477,14 @@ sealed interface AreaFieldUi { data class Editing(val text: String, val phase: S
 
 **Accept**
 1. Submitting "B" shows "Type at least 2 letters." and logs no request.
-2. "Faraya" lists Guinea first and Lebanon second. Nothing is picked until a row is tapped.
+2. "Faraya" lists only "Faraya, Mount Lebanon, Lebanon" (decision 14; before 28 Nov it listed Guinea first). Nothing is picked until a row is tapped.
 3. "zzqx" shows "No places found for 'zzqx'. Try the nearest village or town." Backup query: "qxzvq" (also verified empty).
 4. In airplane mode: "Couldn't search right now." with Retry. After reconnecting, Retry shows results.
 5. Typing a name without picking shows the DR-2D hint, and Save creates the hike with no area.
 6. Picking "Bsharri" shows "Bsharri, North Lebanon" read-only with ✕. ✕ returns to an empty field with the helper.
 7. Rotation with results on screen keeps the text and the results.
 8. Tapping Save while a search is loading opens the new hike at once, without an area.
+9. "Bcharre" finds "Bsharri, North Lebanon", and "Jbeil" finds Byblos (decision 14).
 
 **Tests**
 - `AreaSearchStateTest` +4:
@@ -1151,7 +1156,7 @@ Per-component splits are in each child.
 | `.../data/remote/OpenMeteoApi.kt`, `Dtos.kt` | `GeocodingApi`, `ForecastApi`, DTOs (2.2) |
 | `.../data/local/TripDao.kt`, `ChecklistDao.kt` | queries from Shared contracts (2.1, 2.4-2.7, 2.14, 2.16) |
 | `.../domain/Models.kt` | `Area`, extended `Hike` and `PackingItem`, `CompletedSummary`, `ListSource`, `CreateResult`, journal types |
-| `.../domain/Place.kt`, `ForecastCardPolicy.kt`, `SuggestionRules.kt`, `JournalRules.kt`, `DateLabels.kt`, `ReminderTime.kt` | pure rules |
+| `.../domain/Place.kt`, `PlaceAliases.kt` (decision 14), `ForecastCardPolicy.kt`, `SuggestionRules.kt`, `JournalRules.kt`, `DateLabels.kt`, `ReminderTime.kt` | pure rules |
 | `.../reminder/ReminderScheduler.kt`, `ReminderWorker.kt`, `Notifications.kt` | 2.16 |
 | `.../ui/nav/Routes.kt`, `SentieroNavHost.kt`, `SentieroBottomBar.kt` | `Completed`, route flags, tabs (2.5, 2.9), `Landmarks` + `landmarkId` (2.18) |
 | `.../ui/components/AreaSearchState.kt`, `AreaSearchField.kt`, `MemoryTag.kt` | 2.3, 2.9 |
