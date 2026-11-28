@@ -1,5 +1,5 @@
 // Data layer: calls Open-Meteo through the Retrofit interfaces, maps DTOs to domain types,
-// and turns each kind of failure into a result. Exceptions are caught by name, never as a
+// adds the OpenStreetMap extra places it doesn't list, and turns each kind of failure into a result. Exceptions are caught by name, never as a
 // catch-all, so a programming bug still crashes loudly and cancellation passes through.
 package com.anthony.sentiero.data
 
@@ -13,6 +13,7 @@ import com.anthony.sentiero.domain.ForecastResult
 import com.anthony.sentiero.domain.Place
 import com.anthony.sentiero.domain.PlaceSearchResult
 import com.anthony.sentiero.domain.WeatherFailure
+import com.anthony.sentiero.domain.extraPlaceMatches
 import com.anthony.sentiero.domain.placeSearchQuery
 import kotlinx.serialization.SerializationException
 import retrofit2.HttpException
@@ -30,6 +31,7 @@ class OpenMeteoWeatherRepository(
     // Lebanon only (decision 14), with common spellings mapped to the one Open-Meteo knows.
     override suspend fun searchPlaces(query: String): PlaceSearchResult {
         val apiQuery = placeSearchQuery(query) // "Bcharre" → "Bsharri"; anything else unchanged
+        val extra = extraPlaceMatches(query)   // e.g. "Baskinta", which Open-Meteo doesn't list
         return fetch(
             request = "search name=$apiQuery" + if (apiQuery != query.trim()) " (typed $query)" else "",
             failed = { PlaceSearchResult.Failed(it) },
@@ -41,7 +43,9 @@ class OpenMeteoWeatherRepository(
                 }
             },
         ) {
-            val places = geocodingApi.search(apiQuery, countryCode = LEBANON).results.orEmpty().take(5).map { it.toPlace() }
+            val found = geocodingApi.search(apiQuery, countryCode = LEBANON).results.orEmpty().map { it.toPlace() }
+            // An exact extra first, then Open-Meteo's own order, then extras that only start with the text.
+            val places = (extra.exact + found + extra.partial).take(5)
             if (places.isEmpty()) PlaceSearchResult.NoMatch else PlaceSearchResult.Found(places)
         }
     }

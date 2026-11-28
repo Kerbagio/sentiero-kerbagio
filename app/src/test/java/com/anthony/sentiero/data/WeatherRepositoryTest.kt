@@ -67,6 +67,20 @@ class WeatherRepositoryTest {
     }
 
     @Test
+    fun extraPlacesJoinOpenMeteoResults() = runTest {
+        val repo = searchRepo { decodeFixture("geocoding_no_match.json") }
+
+        // Open-Meteo has no Baskinta: the OpenStreetMap extra still answers.
+        val baskinta = (repo.searchPlaces("Baskenta") as PlaceSearchResult.Found).places
+        assertEquals(listOf("Baskinta"), baskinta.map { it.name })
+
+        // An exact extra comes first, then Open-Meteo's places, then partial extras.
+        val mixed = searchRepo { decodeFixture("geocoding_tripoli.json") }.searchPlaces("Jeita")
+        assertEquals("Jeita", (mixed as PlaceSearchResult.Found).places.first().name)
+        assertEquals(5, mixed.places.size) // still at most 5 rows
+    }
+
+    @Test
     fun noHostAndRefusedConnectionAreOffline() = runTest {
         val offline = PlaceSearchResult.Failed(WeatherFailure.OFFLINE)
         assertEquals(offline, searchRepo { throw UnknownHostException("geocoding-api.open-meteo.com") }.searchPlaces("Faraya"))

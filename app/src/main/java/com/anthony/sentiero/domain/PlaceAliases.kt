@@ -76,6 +76,7 @@ val ALIASES_BY_PLACE: Map<String, List<String>> = mapOf(
     "Jounieh" to listOf("jounieh kesrouan", "jouniye", "jouniyeh", "jounyeh", "junieh", "juniyah"),
     "Kfar Hilda" to listOf("kfar helda", "kfarhelda", "kfarhilda"),
     "Kfar Nabrakh" to listOf("kfar nabrach", "kfarnabrach", "kfarnabrakh"),
+    "Kfar Qouq" to listOf("kfarqouq"),
     "Kfar Selouan" to listOf("kfar silwan", "kfarselouan", "kfarselwan", "kfarsilwan"),
     "Kfardebian" to listOf("kfar debian", "kfar debiane", "kfar dibian", "kfar dibiane", "kfardebiane", "kfardebiyan", "kfardebyan", "kfardibian"),
     "Kobayat" to listOf("kobayet", "kobayyat", "qbayat", "qobaiyat", "qobayat", "qoubayat"),
