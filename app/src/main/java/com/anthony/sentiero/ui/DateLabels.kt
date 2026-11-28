@@ -7,11 +7,7 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 
-private val SHORT_DATE = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
-
-fun LocalDate.shortLabel(): String = format(SHORT_DATE)
-
-/** Decision 3: "Sat 5 Dec", with the year only when it isn't this year ("Sat 25 Oct 2025"). */
+/** Decision 3, used for every date in the app: "Sat 5 Dec", with the year only when it isn't this year ("Sat 25 Oct 2025"). */
 fun shortDate(date: LocalDate, today: LocalDate): String =
     date.format(DateTimeFormatter.ofPattern(if (date.year == today.year) "EEE d MMM" else "EEE d MMM yyyy", Locale.ENGLISH))
 

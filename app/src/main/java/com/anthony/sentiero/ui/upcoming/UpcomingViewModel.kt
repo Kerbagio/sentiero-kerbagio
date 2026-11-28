@@ -14,7 +14,7 @@ import com.anthony.sentiero.data.TripRepository
 import com.anthony.sentiero.domain.label
 import com.anthony.sentiero.ui.RelativeDay
 import com.anthony.sentiero.ui.relativeDay
-import com.anthony.sentiero.ui.shortLabel
+import com.anthony.sentiero.ui.shortDate
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -52,7 +52,7 @@ class UpcomingViewModel(repo: TripRepository, clock: Clock) : ViewModel() {
                             id = it.hike.id,
                             routeName = it.hike.routeName,
                             difficulty = it.hike.difficulty.label,
-                            dateLabel = it.hike.date.shortLabel(),
+                            dateLabel = shortDate(it.hike.date, today),
                             relative = relativeDay(it.hike.date, today),
                             packed = it.packedCount,
                             total = it.totalCount,

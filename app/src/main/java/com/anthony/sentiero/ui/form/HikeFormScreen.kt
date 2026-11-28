@@ -45,7 +45,8 @@ import com.anthony.sentiero.domain.Difficulty
 import com.anthony.sentiero.domain.label
 import com.anthony.sentiero.domain.templateFor
 import com.anthony.sentiero.ui.components.AreaSearchField
-import com.anthony.sentiero.ui.shortLabel
+import com.anthony.sentiero.ui.shortDate
+import java.time.LocalDate
 import java.time.Instant
 import java.time.ZoneOffset
 import androidx.compose.ui.res.stringResource
@@ -112,7 +113,7 @@ fun HikeFormScreen(
             Box {
                 OutlinedTextField(
                     shape = MaterialTheme.shapes.small, // DESIGN.md: text fields use sm corners
-                    value = state.date?.shortLabel() ?: "",
+                    value = state.date?.let { shortDate(it, LocalDate.now()) } ?: "",
                     onValueChange = {},
                     readOnly = true,
                     label = { Text(stringResource(R.string.date)) },

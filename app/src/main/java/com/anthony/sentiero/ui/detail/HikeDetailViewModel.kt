@@ -24,7 +24,7 @@ import com.anthony.sentiero.domain.WeatherFailure
 import com.anthony.sentiero.domain.forecastCard
 import com.anthony.sentiero.domain.label
 import com.anthony.sentiero.ui.components.AreaSearchState
-import com.anthony.sentiero.ui.shortLabel
+import com.anthony.sentiero.ui.shortDate
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -81,7 +81,7 @@ class HikeDetailViewModel(
             } else {
                 HikeDetailUiState.Content(
                     title = hike.routeName,
-                    subtitle = "${hike.date.shortLabel()} · ${hike.difficulty.label}",
+                    subtitle = "${shortDate(hike.date, LocalDate.now(clock))} · ${hike.difficulty.label}",
                     packed = items.count { it.isPacked },
                     total = items.size,
                     items = items,
