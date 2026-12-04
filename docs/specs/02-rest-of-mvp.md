@@ -86,6 +86,12 @@ Rule coverage before and after this epic:
     - **Where the data comes from:** `tools/build_place_data.py` reads GeoNames' Lebanon file (CC BY 4.0) with every place's alternate spellings, checks each of its 3,712 populated places against Open-Meteo once (all found), adds the hand-checked lists in `tools/curated_*.json`, and writes `app/src/main/resources/places/` (aliases, extra places, known names). A spelling that points to two different places is left out. Rerun it to refresh the data.
     - The trade-off: no places outside Lebanon, which fits the app and the landmark map (2.18). Credits in the README: GeoNames and OpenStreetMap.
 
+15. **°C or °F (added 4 Dec at your request, with 2.8).** A two-segment **°C | °F** switch sits on the forecast panel's title line, so anyone can read the forecast in the units they know.
+    - **°F also shows wind in mph** (one "imperial" choice). Rain % and UV don't change.
+    - **Only the display converts** (`domain/Units.kt`, `ForecastFormat.kt`). The forecast stays metric, and so do the suggestion rules (rule 19), so a chip fires on the same day whatever the user picked. °F is converted from the already-rounded Celsius (decision 2), so the Warm layer edge 5° shows as 41°.
+    - **Remembered** in `SharedPreferences` behind a `UnitsPreference` interface (built into Android, so still no new dependency); the default is °C. One choice for every hike.
+    - Tests: `ForecastFormatTest` +1 (conversions, edges, nulls), `HikeDetailViewModelTest` +1 (saved choice, switching saves it, chips unchanged).
+
 ## Proposed Change
 
 Final architecture (one direction, as in the week 6/8 slides):
