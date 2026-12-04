@@ -1,11 +1,12 @@
 // UI layer (component): the forecast panel on the hike detail screen. It is stateless: it draws
-// one ForecastPanelUi and reports the Add area, Retry and suggestion-chip taps. Every state shares
+// one ForecastPanelUi and reports the Add area, Retry, suggestion-chip and °C | °F taps. Every state shares
 // one minimum height, so the checklist below doesn't jump while the forecast loads (DR-6B).
 package com.anthony.sentiero.ui.detail
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -17,10 +18,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -30,6 +35,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.anthony.sentiero.R
+import com.anthony.sentiero.domain.Units
 import com.anthony.sentiero.ui.shortDate
 import java.time.LocalDate
 
@@ -42,6 +48,8 @@ fun ForecastPanel(
     modifier: Modifier = Modifier,
     suggestions: List<String> = emptyList(),
     onSuggestion: (String) -> Unit = {},
+    units: Units = Units.METRIC,
+    onUnitsChange: (Units) -> Unit = {},
 ) {
     if (panel == ForecastPanelUi.Hidden) return // past or completed: no panel at all
 
@@ -73,16 +81,21 @@ fun ForecastPanel(
                 }
 
                 is ForecastPanelUi.Content -> {
-                    Text(
-                        stringResource(R.string.forecast_title, panel.place, shortDate(panel.date, today)),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(R.string.forecast_title, panel.place, shortDate(panel.date, today)),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f).padding(end = 8.dp),
+                        )
+                        UnitsSwitch(units, onUnitsChange)
+                    }
                     val d = panel.daily
                     Text(
                         stringResource(
                             R.string.forecast_values,
-                            formatTemp(d.minC), formatTemp(d.maxC), formatPercent(d.rainPct), formatKmh(d.windKmh), formatUv(d.uv),
+                            formatTemp(d.minC, units), formatTemp(d.maxC, units), formatPercent(d.rainPct),
+                            formatWind(d.windKmh, units), formatUv(d.uv),
                         ),
                         style = MaterialTheme.typography.bodyLarge, // tabular figures come from the theme
                     )
@@ -106,6 +119,22 @@ fun ForecastPanel(
                     TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
                 }
             }
+        }
+    }
+}
+
+/** °C | °F (°F also shows wind in mph). The selected segment uses secondary-container (DESIGN.md). */
+@Composable
+private fun UnitsSwitch(units: Units, onChange: (Units) -> Unit) {
+    val labels = listOf(Units.METRIC to R.string.units_celsius, Units.IMPERIAL to R.string.units_fahrenheit)
+    SingleChoiceSegmentedButtonRow {
+        labels.forEachIndexed { index, (value, label) ->
+            SegmentedButton(
+                selected = units == value,
+                onClick = { onChange(value) },
+                shape = SegmentedButtonDefaults.itemShape(index, labels.size),
+                icon = {}, // no check mark: two short labels fit beside the title
+            ) { Text(stringResource(label)) }
         }
     }
 }

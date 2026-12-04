@@ -83,6 +83,7 @@ fun HikeDetailScreen(
     val addText by viewModel.addText.collectAsStateWithLifecycle()
     val forecast by viewModel.forecast.collectAsStateWithLifecycle()
     val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
+    val units by viewModel.units.collectAsStateWithLifecycle()
     val today = remember { LocalDate.now() } // only for date labels; the ViewModel decides with its clock
     var showAddArea by rememberSaveable { mutableStateOf(false) }
     var sheetFor by rememberSaveable { mutableStateOf<String?>(null) } // an open sheet survives rotation
@@ -210,6 +211,8 @@ fun HikeDetailScreen(
                             modifier = Modifier.padding(top = 16.dp),
                             suggestions = suggestions,
                             onSuggestion = viewModel::onSuggestionTap,
+                            units = units,
+                            onUnitsChange = viewModel::onUnitsChange,
                         )
                         if (s.total == 0 && !s.journal) {
                             // Zero items (DR-2B): no "0 of 0" header, just an invitation to add.

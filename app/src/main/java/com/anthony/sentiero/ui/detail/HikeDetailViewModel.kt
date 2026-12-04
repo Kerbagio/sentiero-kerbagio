@@ -3,6 +3,7 @@
 // items, so the screen always shows what is really saved. It also runs the forecast panel:
 // rule 18 decides locally, and only a new (area, date) fetches, so ticks and rotation never refetch.
 // The suggestion chips (rule 19) are the loaded forecast checked against the current item labels.
+// The °C | °F choice is read from and saved to UnitsPreference, so every hike shows the same units.
 package com.anthony.sentiero.ui.detail
 
 import android.database.sqlite.SQLiteException
@@ -14,6 +15,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.anthony.sentiero.SentieroApp
 import com.anthony.sentiero.data.TripRepository
+import com.anthony.sentiero.data.UnitsPreference
 import com.anthony.sentiero.data.WeatherRepository
 import com.anthony.sentiero.domain.DailyForecast
 import com.anthony.sentiero.domain.ForecastCard
@@ -21,6 +23,7 @@ import com.anthony.sentiero.domain.ForecastResult
 import com.anthony.sentiero.domain.Hike
 import com.anthony.sentiero.domain.PackingItem
 import com.anthony.sentiero.domain.Place
+import com.anthony.sentiero.domain.Units
 import com.anthony.sentiero.domain.WeatherFailure
 import com.anthony.sentiero.domain.forecastCard
 import com.anthony.sentiero.domain.label
@@ -78,6 +81,7 @@ class HikeDetailViewModel(
     private val repo: TripRepository,
     private val weather: WeatherRepository,
     private val clock: Clock,
+    private val unitsPreference: UnitsPreference,
 ) : ViewModel() {
 
     // Set once deleteHike succeeds, so the hike's disappearance reads as Deleted, not NotFound.
@@ -109,6 +113,11 @@ class HikeDetailViewModel(
         combine(_forecast, repo.observeItems(hikeId)) { panel, items ->
             if (panel is ForecastPanelUi.Content) suggest(panel.daily, items.map { it.label }) else emptyList()
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** °C + km/h or °F + mph; only the display changes, the chips stay on metric values. */
+    val units: StateFlow<Units> = unitsPreference.units
+
+    fun onUnitsChange(units: Units) = unitsPreference.set(units)
 
     private var forecastJob: Job? = null
     private var forecastKey: ForecastCard.Request? = null // the last (area, date) fetched
@@ -271,6 +280,7 @@ class HikeDetailViewModel(
                     app.container.tripRepository,
                     app.container.weatherRepository,
                     app.container.clock,
+                    app.container.unitsPreference,
                 )
             }
         }

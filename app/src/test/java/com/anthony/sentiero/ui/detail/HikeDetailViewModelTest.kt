@@ -1,9 +1,9 @@
 // JVM unit test for HikeDetailViewModel, run against fake repositories instead of Room and the
 // network, with a fixed clock so "today" never moves.
 // Card: protects=absolute tick writes, last tap wins (CEO T7), and the forecast panel's states
-// (offline Error → Retry → Content, no row, journal mode never fetches); fails_when=the ViewModel
-// computes `!current`, offline shows the generic error, Retry stays stuck, or a completed hike
-// calls the API; no_claim=Room write ordering and real network timing (fakes)
+// (offline Error → Retry → Content, no row, journal mode never fetches) and the saved °C | °F choice;
+// fails_when=the ViewModel computes `!current`, offline shows the generic error, Retry stays stuck,
+// a completed hike calls the API, or switching units is not saved or changes the chips; no_claim=Room write ordering and real network timing (fakes)
 package com.anthony.sentiero.ui.detail
 
 import com.anthony.sentiero.domain.Area
@@ -11,11 +11,14 @@ import com.anthony.sentiero.domain.DailyForecast
 import com.anthony.sentiero.domain.Difficulty
 import com.anthony.sentiero.domain.ForecastResult
 import com.anthony.sentiero.domain.Hike
+import com.anthony.sentiero.domain.Units
 import com.anthony.sentiero.domain.WeatherFailure
 import com.anthony.sentiero.fakes.FakeTripRepository
+import com.anthony.sentiero.fakes.FakeUnitsPreference
 import com.anthony.sentiero.fakes.FakeWeatherRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -52,7 +55,7 @@ class HikeDetailViewModelTest {
     @Test
     fun tickingAnItemSavesTrue() = runTest(dispatcher) {
         val repo = FakeTripRepository()
-        val viewModel = HikeDetailViewModel("hike", repo, FakeWeatherRepository(), clock)
+        val viewModel = HikeDetailViewModel("hike", repo, FakeWeatherRepository(), clock, FakeUnitsPreference())
 
         viewModel.onTick("water", checked = true)
         advanceUntilIdle()
@@ -64,7 +67,7 @@ class HikeDetailViewModelTest {
     @Test
     fun tickThenUntickFastEndsUnpacked() = runTest(dispatcher) {
         val repo = FakeTripRepository()
-        val viewModel = HikeDetailViewModel("hike", repo, FakeWeatherRepository(), clock)
+        val viewModel = HikeDetailViewModel("hike", repo, FakeWeatherRepository(), clock, FakeUnitsPreference())
 
         // Both taps arrive before either write runs, like a fast double tap.
         viewModel.onTick("water", checked = true)
@@ -81,7 +84,7 @@ class HikeDetailViewModelTest {
         val weather = FakeWeatherRepository(forecast = { _, _ ->
             if (online) ForecastResult.Day(sunny) else ForecastResult.Failed(WeatherFailure.OFFLINE)
         })
-        val viewModel = HikeDetailViewModel("hike", FakeTripRepository(placedHike), weather, clock)
+        val viewModel = HikeDetailViewModel("hike", FakeTripRepository(placedHike), weather, clock, FakeUnitsPreference())
         advanceUntilIdle()
         assertEquals(ForecastPanelUi.Error(noRow = false, offline = true), viewModel.forecast.value)
 
@@ -96,7 +99,7 @@ class HikeDetailViewModelTest {
     @Test
     fun noRowForTheDateShowsNoRowError() = runTest(dispatcher) {
         val weather = FakeWeatherRepository(forecast = { _, _ -> ForecastResult.NoRowForDate })
-        val viewModel = HikeDetailViewModel("hike", FakeTripRepository(placedHike), weather, clock)
+        val viewModel = HikeDetailViewModel("hike", FakeTripRepository(placedHike), weather, clock, FakeUnitsPreference())
         advanceUntilIdle()
 
         assertEquals(ForecastPanelUi.Error(noRow = true, offline = false), viewModel.forecast.value)
@@ -106,10 +109,31 @@ class HikeDetailViewModelTest {
     fun journalModeIsHiddenAndNeverFetches() = runTest(dispatcher) {
         val completed = placedHike.copy(completedAt = Instant.parse("2026-11-28T09:00:00Z"))
         val weather = FakeWeatherRepository(forecast = { _, _ -> ForecastResult.Day(sunny) })
-        val viewModel = HikeDetailViewModel("hike", FakeTripRepository(completed), weather, clock)
+        val viewModel = HikeDetailViewModel("hike", FakeTripRepository(completed), weather, clock, FakeUnitsPreference())
         advanceUntilIdle()
 
         assertEquals(ForecastPanelUi.Hidden, viewModel.forecast.value)
         assertEquals(0, weather.forecastCalls)
+    }
+
+    @Test
+    fun unitsStartFromTheSavedChoiceAndSwitchingSavesIt_chipsStayTheSame() = runTest(dispatcher) {
+        val rainy = sunny.copy(rainPct = 70)
+        val weather = FakeWeatherRepository(forecast = { _, _ -> ForecastResult.Day(rainy) })
+        val saved = FakeUnitsPreference(Units.IMPERIAL)
+        val viewModel = HikeDetailViewModel("hike", FakeTripRepository(placedHike), weather, clock, saved)
+        backgroundScope.launch { viewModel.suggestions.collect {} } // WhileSubscribed needs a collector
+        advanceUntilIdle()
+
+        assertEquals(Units.IMPERIAL, viewModel.units.value)
+        val chipsInFahrenheit = viewModel.suggestions.value
+
+        viewModel.onUnitsChange(Units.METRIC)
+        advanceUntilIdle()
+
+        assertEquals(Units.METRIC, saved.units.value)
+        assertEquals(Units.METRIC, viewModel.units.value)
+        assertEquals(listOf("Rain jacket", "Dry bag"), chipsInFahrenheit)
+        assertEquals(chipsInFahrenheit, viewModel.suggestions.value)
     }
 }

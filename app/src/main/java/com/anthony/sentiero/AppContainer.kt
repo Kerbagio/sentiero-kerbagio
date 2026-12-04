@@ -7,7 +7,9 @@ import android.content.Context
 import androidx.room.Room
 import com.anthony.sentiero.data.OpenMeteoWeatherRepository
 import com.anthony.sentiero.data.RoomTripRepository
+import com.anthony.sentiero.data.SharedPrefsUnitsPreference
 import com.anthony.sentiero.data.TripRepository
+import com.anthony.sentiero.data.UnitsPreference
 import com.anthony.sentiero.data.WeatherRepository
 import com.anthony.sentiero.data.local.SentieroDatabase
 import com.anthony.sentiero.data.remote.ForecastApi
@@ -36,6 +38,9 @@ class AppContainer(context: Context) {
         .client(httpClient)
         .addConverterFactory(jsonConverter)
         .build()
+
+    // The °C / °F choice, remembered between launches.
+    val unitsPreference: UnitsPreference = SharedPrefsUnitsPreference(context)
 
     val weatherRepository: WeatherRepository = OpenMeteoWeatherRepository(
         geocodingApi = retrofit("https://geocoding-api.open-meteo.com/").create(GeocodingApi::class.java),

@@ -91,6 +91,9 @@
     <string name="forecast_offline">You\'re offline.</string>
     <!-- 2.8 suggestion chips: the chip shows a + icon and the item; TalkBack reads this instead -->
     <string name="suggestion_add">Add %1$s to the list</string>
+    <!-- °C | °F switch on the forecast panel (°F also shows wind in mph) -->
+    <string name="units_celsius">°C</string>
+    <string name="units_fahrenheit">°F</string>
 
     <!-- Hike detail -->
     <string name="packing_progress">Packing · %1$d of %2$d</string>
