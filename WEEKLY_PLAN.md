@@ -147,7 +147,7 @@ No planned work was done this week. 2.1 had already been built on 14 Nov; 2.2-2.
 
 ## Week 6 — Mon 7 – Sun 13 Dec · The loop (P2) → `p2-complete`, then the landmark map
 **Planned: ~24 h** (was ~19 h; 2.18 added on 28 Nov, 2.12-2.14 moved to week 7)
-- [ ] 2.9 Start from last hike + memory tag + arrival (6 h)
+- [x] 2.9 Start from last hike + memory tag + arrival (6 h) *(Accept 2, 3, 4, 6 checked on the phone over adb Fri 4 Dec; Accept 1 not shown (completed hikes exist), Accept 5 covered by RoomTripRepositoryTest; 65/65 JVM tests, 13/13 on the phone)*
 - [ ] 2.10 Add something you forgot (4 h)
 - [ ] 2.11 Same-route note; tag `p2-complete` (2 h)
 - [ ] 2.18 Capture script `tools/fetch_trails.py` + `landmarks_seed.json` → `assets/landmarks.json` (2 h)
