@@ -1,6 +1,7 @@
 // UI layer (state holder): the area search behind AreaSearchField. A ViewModel owns it and
 // passes its viewModelScope, so the text and results survive rotation and a running search
 // is cancelled when the screen goes away. It has no Compose code, so it is JVM-tested.
+// Search-as-you-type (decision 16): a short pause after the last key press starts the search.
 package com.anthony.sentiero.ui.components
 
 import com.anthony.sentiero.data.WeatherRepository
@@ -9,6 +10,7 @@ import com.anthony.sentiero.domain.Place
 import com.anthony.sentiero.domain.PlaceSearchResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -43,13 +45,25 @@ class AreaSearchState(
     private var job: Job? = null
     private var lastQuery = ""
 
-    /** Typing drops old results, so the results on screen always match the text. */
+    /**
+     * Typing drops old results, so the results on screen always match the text. With 2+ letters,
+     * the search starts once the user stops typing for [TYPING_PAUSE_MS]; each key press cancels
+     * the waiting one, so "Faraya" typed quickly sends one request, not six.
+     */
     fun onTextChange(text: String) {
         job?.cancel()
-        _ui.value = AreaFieldUi.Editing(text.take(MAX_QUERY), SearchPhase.Idle, tooShort = false)
+        val kept = text.take(MAX_QUERY)
+        _ui.value = AreaFieldUi.Editing(kept, SearchPhase.Idle, tooShort = false)
+        val query = kept.trim()
+        if (query.length < MIN_QUERY) return // too short: wait quietly, no "2 letters" message yet
+        job = scope.launch {
+            delay(TYPING_PAUSE_MS)
+            lastQuery = query
+            search(kept, query)
+        }
     }
 
-    /** Search runs on submit only (keyboard Search or the icon), never on every key press. */
+    /** Keyboard Search or the icon: search now, without waiting for the pause. */
     fun submit() {
         val editing = _ui.value as? AreaFieldUi.Editing ?: return
         val query = editing.text.trim()
@@ -95,5 +109,6 @@ class AreaSearchState(
     companion object {
         const val MIN_QUERY = 2
         const val MAX_QUERY = 60
+        const val TYPING_PAUSE_MS = 400L
     }
 }

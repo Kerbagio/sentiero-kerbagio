@@ -1,7 +1,8 @@
 // JVM test for AreaSearchState with a fake weather repository and a test scope.
 // Card: protects=the search rules on the form (2-letter minimum, newest query wins, Retry,
-// results always match the text); fails_when=a short query hits the network, a slow old answer
-// replaces a newer one, Retry stays stuck, or old results stay after editing;
+// results always match the text, search-as-you-type after a pause); fails_when=a short query hits
+// the network, a slow old answer replaces a newer one, Retry stays stuck, old results stay after
+// editing, typing sends a request per key press, or the pause never searches;
 // no_claim=how the field looks (checked on the phone)
 package com.anthony.sentiero.ui.components
 
@@ -12,6 +13,7 @@ import com.anthony.sentiero.fakes.FakeWeatherRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -93,5 +95,34 @@ class AreaSearchStateTest {
 
         assertEquals(AreaFieldUi.Editing("Farayaa", SearchPhase.Idle, false), state.ui.value)
         assertEquals(null, state.pickedArea)
+    }
+
+    @Test
+    fun typingSearchesOnceAfterThePause() = runTest {
+        val weather = FakeWeatherRepository(search = { PlaceSearchResult.Found(listOf(faraya)) })
+        val state = AreaSearchState(weather, this)
+
+        // Typed quickly: each key press cancels the waiting search.
+        listOf("Fa", "Far", "Fara", "Faray", "Faraya").forEach {
+            state.onTextChange(it)
+            advanceTimeBy(100)
+        }
+        assertEquals(emptyList<String>(), weather.searchedQueries) // still inside the pause
+
+        advanceUntilIdle()
+        assertEquals(listOf("Faraya"), weather.searchedQueries)
+        assertEquals(AreaFieldUi.Editing("Faraya", SearchPhase.Results(listOf(faraya)), false), state.ui.value)
+    }
+
+    @Test
+    fun typingOneLetterNeverSearchesOrComplains() = runTest {
+        val weather = FakeWeatherRepository()
+        val state = AreaSearchState(weather, this)
+
+        state.onTextChange("F")
+        advanceUntilIdle()
+
+        assertEquals(emptyList<String>(), weather.searchedQueries)
+        assertEquals(AreaFieldUi.Editing("F", SearchPhase.Idle, tooShort = false), state.ui.value)
     }
 }
