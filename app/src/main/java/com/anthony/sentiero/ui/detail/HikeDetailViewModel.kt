@@ -2,6 +2,7 @@
 // state. Ticks, adds and deletes go straight to the repository; Room then re-emits the
 // items, so the screen always shows what is really saved. It also runs the forecast panel:
 // rule 18 decides locally, and only a new (area, date) fetches, so ticks and rotation never refetch.
+// The suggestion chips (rule 19) are the loaded forecast checked against the current item labels.
 package com.anthony.sentiero.ui.detail
 
 import android.database.sqlite.SQLiteException
@@ -23,6 +24,7 @@ import com.anthony.sentiero.domain.Place
 import com.anthony.sentiero.domain.WeatherFailure
 import com.anthony.sentiero.domain.forecastCard
 import com.anthony.sentiero.domain.label
+import com.anthony.sentiero.domain.suggest
 import com.anthony.sentiero.ui.components.AreaSearchState
 import com.anthony.sentiero.ui.shortDate
 import kotlinx.coroutines.Job
@@ -101,6 +103,12 @@ class HikeDetailViewModel(
 
     private val _forecast = MutableStateFlow<ForecastPanelUi>(ForecastPanelUi.Hidden)
     val forecast: StateFlow<ForecastPanelUi> = _forecast.asStateFlow()
+
+    /** Rule 19: recomputed when the forecast loads and whenever the items change; empty otherwise. */
+    val suggestions: StateFlow<List<String>> =
+        combine(_forecast, repo.observeItems(hikeId)) { panel, items ->
+            if (panel is ForecastPanelUi.Content) suggest(panel.daily, items.map { it.label }) else emptyList()
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private var forecastJob: Job? = null
     private var forecastKey: ForecastCard.Request? = null // the last (area, date) fetched
@@ -215,6 +223,17 @@ class HikeDetailViewModel(
                 if (repo.addItem(hikeId, text)) _addText.value = ""
             } catch (e: SQLiteException) {
                 _events.send(HikeDetailEvent.SaveFailed) // the typed text stays
+            }
+        }
+    }
+
+    /** A chip tap appends the item unpacked; once it is on the list, its own chip disappears. */
+    fun onSuggestionTap(item: String) {
+        viewModelScope.launch {
+            try {
+                repo.addItem(hikeId, item)
+            } catch (e: SQLiteException) {
+                _events.send(HikeDetailEvent.SaveFailed)
             }
         }
     }

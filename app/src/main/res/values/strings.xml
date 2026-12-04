@@ -89,6 +89,8 @@
     <string name="forecast_failed">Couldn\'t load the forecast.</string>
     <string name="forecast_no_row">No forecast for this date yet.</string>
     <string name="forecast_offline">You\'re offline.</string>
+    <!-- 2.8 suggestion chips: the chip shows a + icon and the item; TalkBack reads this instead -->
+    <string name="suggestion_add">Add %1$s to the list</string>
 
     <!-- Hike detail -->
     <string name="packing_progress">Packing · %1$d of %2$d</string>
