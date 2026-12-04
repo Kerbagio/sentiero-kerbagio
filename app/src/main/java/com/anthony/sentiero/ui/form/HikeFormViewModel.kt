@@ -56,7 +56,7 @@ class HikeFormViewModel(
         viewModelScope.launch {
             try {
                 // Save never waits on the network: only an already picked area is saved.
-                val id = repo.createHike(s.routeName, s.date!!, s.difficulty!!, area = areaSearch.pickedArea)
+                val id = repo.createHike(s.routeName, s.date!!, s.difficulty!!, area = areaSearch.pickedArea).id
                 onSaved(id)
             } catch (e: SQLiteException) {
                 // Only database errors: keep everything typed and let the user try again.

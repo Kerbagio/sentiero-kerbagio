@@ -1,8 +1,10 @@
 // Instrumented test for RoomTripRepository's write paths, against a real (in-memory) Room database,
 // because appending and Undo depend on real SQL: MAX(position), transactions and primary keys.
 // Card: protects=append and Undo (2.1); the Mark-as-done save is complete and all-or-nothing, and
-// Undo keeps the journal (2.6, T3, rule 5); fails_when=a write path skips a step or a failed save
-// leaves half its writes; no_claim=real process death (in-memory database)
+// Undo keeps the journal (2.6, T3, rule 5); a list started from the last hike puts its forgotten items
+// first, unpacked, with fresh flags, and a deleted source falls back to the template (2.9, rule 9, T6);
+// fails_when=a write path skips a step, a failed save leaves half its writes, the copy loses order or
+// flags, or a deleted source gives an empty list; no_claim=real process death (in-memory database)
 package com.anthony.sentiero.data
 
 import androidx.room.Room
@@ -12,6 +14,8 @@ import com.anthony.sentiero.data.local.SentieroDatabase
 import android.database.sqlite.SQLiteConstraintException
 import com.anthony.sentiero.domain.Difficulty
 import com.anthony.sentiero.domain.JournalDraft
+import com.anthony.sentiero.domain.ListSource
+import com.anthony.sentiero.domain.templateFor
 import com.anthony.sentiero.domain.NewItem
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -46,7 +50,7 @@ class RoomTripRepositoryTest {
     fun tearDown() = db.close()
 
     private suspend fun newModerateHike() =
-        repo.createHike("Jabal Moussa Reserve", LocalDate.of(2026, 11, 21), Difficulty.MODERATE)
+        repo.createHike("Jabal Moussa Reserve", LocalDate.of(2026, 11, 21), Difficulty.MODERATE).id
 
     @Test
     fun addItemAppendsAtMaxPlusOneTrimsAndIgnoresBlank() = runTest {
@@ -132,6 +136,39 @@ class RoomTripRepositoryTest {
         assertEquals("Bring more water.", trip.notes)
         assertEquals(listOf(items[2].id), db.checklistDao().getItems(id).filter { it.forgotten }.map { it.id })
         assertEquals(listOf(id), db.tripDao().observeUpcoming().first().map { it.trip.id })
+    }
+
+    @Test
+    fun lastHikeCopyPutsForgottenFirstUnpackedWithFreshFlags() = runTest {
+        val chouf = repo.createHike("Chouf Cedars Loop", LocalDate.of(2026, 11, 22), Difficulty.EASY).id
+        val old = db.checklistDao().getItems(chouf)
+        old.take(3).forEach { repo.setPacked(it.id, true) }
+        // Forgot the 5th and 8th items, and one added after the hike ("Sun hat").
+        val sunHat = NewItem("sun-hat", "Sun hat", forgotten = true)
+        repo.saveJournal(chouf, JournalDraft("", setOf(old[4].id, old[7].id), added = listOf(sunHat)), markDone = true)
+
+        val result = repo.createHike("Faraya Trail", LocalDate.of(2026, 12, 12), Difficulty.HARD, source = ListSource.LastHike(chouf))
+
+        val copy = db.checklistDao().getItems(result.id)
+        val forgotten = listOf(old[4].label, old[7].label, "Sun hat")
+        val rest = old.map { it.label } - setOf(old[4].label, old[7].label)
+        assertFalse(result.fellBackToTemplate)
+        assertEquals(forgotten + rest, copy.map { it.label })      // forgotten first, each group in old order
+        assertEquals(copy.indices.toList(), copy.map { it.position })
+        assertEquals(List(3) { true } + List(rest.size) { false }, copy.map { it.carriedOver })
+        assertTrue(copy.none { it.isPacked || it.forgotten || it.addedAfterHike })
+        assertEquals(old.size + 1, db.checklistDao().getItems(chouf).size) // the source is untouched
+    }
+
+    @Test
+    fun deletedLastHikeFallsBackToTheTemplate() = runTest {
+        val chouf = repo.createHike("Chouf Cedars Loop", LocalDate.of(2026, 11, 22), Difficulty.EASY).id
+        repo.deleteHike(chouf)
+
+        val result = repo.createHike("Faraya Trail", LocalDate.of(2026, 12, 12), Difficulty.MODERATE, source = ListSource.LastHike(chouf))
+
+        assertTrue(result.fellBackToTemplate)
+        assertEquals(templateFor(Difficulty.MODERATE), db.checklistDao().getItems(result.id).map { it.label })
     }
 
     private companion object {

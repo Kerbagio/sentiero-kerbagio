@@ -29,6 +29,15 @@ data class Area(val label: String, val latitude: Double, val longitude: Double)
 /** One row on the Upcoming list: the hike plus how much of its list is packed. */
 data class HikeSummary(val hike: Hike, val packedCount: Int, val totalCount: Int)
 
+/** Where a new hike's packing list comes from (2.9): the difficulty template, or a copy of a past hike. */
+sealed interface ListSource {
+    data object Template : ListSource
+    data class LastHike(val tripId: String) : ListSource
+}
+
+/** What createHike did: the new id, and whether the last hike was gone so the template was used (T6). */
+data class CreateResult(val id: String, val fellBackToTemplate: Boolean)
+
 /** One row on the Completed list: the hike plus what it forgot (2.5). */
 data class CompletedSummary(val hike: Hike, val totalCount: Int, val forgottenCount: Int, val firstForgotten: String?)
 

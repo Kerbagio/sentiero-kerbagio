@@ -6,11 +6,13 @@ package com.anthony.sentiero.fakes
 import com.anthony.sentiero.data.TripRepository
 import com.anthony.sentiero.domain.Area
 import com.anthony.sentiero.domain.CompletedSummary
+import com.anthony.sentiero.domain.CreateResult
 import com.anthony.sentiero.domain.Difficulty
 import com.anthony.sentiero.domain.Hike
 import com.anthony.sentiero.domain.HikeSummary
 import com.anthony.sentiero.domain.JournalDraft
 import com.anthony.sentiero.domain.JournalSource
+import com.anthony.sentiero.domain.ListSource
 import com.anthony.sentiero.domain.PackingItem
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +28,7 @@ class FakeTripRepository(
 
     val setPackedCalls = mutableListOf<Pair<String, Boolean>>()
     val createdAreas = mutableListOf<Area?>()
+    val createdSources = mutableListOf<ListSource>()
 
     override fun observeUpcoming(): Flow<List<HikeSummary>> = flowOf(emptyList())
     val completed = MutableStateFlow<List<CompletedSummary>>(emptyList())
@@ -33,9 +36,12 @@ class FakeTripRepository(
     override fun observeHike(id: String): Flow<Hike?> = hike
     override fun observeItems(tripId: String): Flow<List<PackingItem>> = items
 
-    override suspend fun createHike(routeName: String, date: LocalDate, difficulty: Difficulty, area: Area?): String {
+    override suspend fun createHike(
+        routeName: String, date: LocalDate, difficulty: Difficulty, area: Area?, source: ListSource,
+    ): CreateResult {
         createdAreas += area
-        return "new-hike"
+        createdSources += source
+        return CreateResult("new-hike", fellBackToTemplate = false)
     }
 
     override suspend fun setArea(id: String, area: Area) {

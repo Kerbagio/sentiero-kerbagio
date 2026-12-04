@@ -42,7 +42,7 @@ class TripDaoTest {
 
     @Test
     fun createHikeInsertsTheTripAndItsItemsInPositionOrder() = runTest {
-        val id = repo.createHike("Jabal Moussa Reserve", LocalDate.of(2026, 11, 21), Difficulty.MODERATE)
+        val id = repo.createHike("Jabal Moussa Reserve", LocalDate.of(2026, 11, 21), Difficulty.MODERATE).id
 
         val trip = db.tripDao().observeTrip(id).first()
         assertEquals("Jabal Moussa Reserve", trip?.routeName)
@@ -55,7 +55,7 @@ class TripDaoTest {
 
     @Test
     fun upcomingCountsFollowTheTicks() = runTest {
-        val id = repo.createHike("Jabal Moussa Reserve", LocalDate.of(2026, 11, 21), Difficulty.MODERATE)
+        val id = repo.createHike("Jabal Moussa Reserve", LocalDate.of(2026, 11, 21), Difficulty.MODERATE).id
 
         val before = db.tripDao().observeUpcoming().first().single()
         assertEquals(0, before.packedCount)
@@ -71,7 +71,7 @@ class TripDaoTest {
     }
 
     private suspend fun completedHike(route: String, date: LocalDate, completedAt: String): String {
-        val id = repo.createHike(route, date, Difficulty.EASY)
+        val id = repo.createHike(route, date, Difficulty.EASY).id
         db.tripDao().setCompletedAt(id, Instant.parse(completedAt))
         return id
     }
@@ -111,8 +111,8 @@ class TripDaoTest {
 
     @Test
     fun deletingATripRemovesItsItems() = runTest {
-        val gone = repo.createHike("Chouf Cedars", LocalDate.of(2026, 10, 25), Difficulty.EASY)
-        val kept = repo.createHike("Faraya Trail", LocalDate.of(2026, 12, 12), Difficulty.MODERATE)
+        val gone = repo.createHike("Chouf Cedars", LocalDate.of(2026, 10, 25), Difficulty.EASY).id
+        val kept = repo.createHike("Faraya Trail", LocalDate.of(2026, 12, 12), Difficulty.MODERATE).id
 
         db.tripDao().deleteTrip(gone)
 

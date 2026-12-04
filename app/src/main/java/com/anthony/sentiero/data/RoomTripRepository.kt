@@ -1,6 +1,6 @@
 // Data layer: the Room version of TripRepository. It turns Room entities into domain types,
 // so entities never leave this file, and it runs "create a hike" as one transaction
-// (trip + items, all or nothing).
+// (trip + items, all or nothing), including the copy of the last hike's list (2.9).
 package com.anthony.sentiero.data
 
 import android.database.sqlite.SQLiteConstraintException
@@ -13,11 +13,13 @@ import com.anthony.sentiero.data.local.TripDao
 import com.anthony.sentiero.data.local.TripEntity
 import com.anthony.sentiero.domain.Area
 import com.anthony.sentiero.domain.CompletedSummary
+import com.anthony.sentiero.domain.CreateResult
 import com.anthony.sentiero.domain.Difficulty
 import com.anthony.sentiero.domain.Hike
 import com.anthony.sentiero.domain.HikeSummary
 import com.anthony.sentiero.domain.JournalDraft
 import com.anthony.sentiero.domain.JournalSource
+import com.anthony.sentiero.domain.ListSource
 import com.anthony.sentiero.domain.PackingItem
 import com.anthony.sentiero.domain.templateFor
 import kotlinx.coroutines.flow.Flow
@@ -51,21 +53,38 @@ class RoomTripRepository(
             items.map { it.toPackingItem() }
         }
 
-    /** Saves the hike and its starting packing list together. Returns the new hike's id. */
-    override suspend fun createHike(routeName: String, date: LocalDate, difficulty: Difficulty, area: Area?): String {
+    /** Saves the hike and its starting packing list together (template or last hike). */
+    override suspend fun createHike(
+        routeName: String, date: LocalDate, difficulty: Difficulty, area: Area?, source: ListSource,
+    ): CreateResult {
         // The three area columns are always written together: all set, or all null.
         val trip = TripEntity(
             routeName = routeName.trim(), date = date, difficulty = difficulty,
             areaLabel = area?.label, latitude = area?.latitude, longitude = area?.longitude,
         )
-        val items = templateFor(difficulty).mapIndexed { index, label ->
-            ChecklistItemEntity(tripId = trip.id, label = label, position = index)
-        }
-        db.withTransaction {
+        return db.withTransaction {
+            // Read the source inside the transaction, so it can't be deleted halfway through the copy.
+            val copied = (source as? ListSource.LastHike)?.let { copyOf(it.tripId, trip.id) }
+            val fellBack = source is ListSource.LastHike && copied == null
+            val items = copied ?: templateFor(difficulty).mapIndexed { index, label ->
+                ChecklistItemEntity(tripId = trip.id, label = label, position = index)
+            }
             tripDao.insertTrip(trip)
             checklistDao.insertAll(items)
+            CreateResult(trip.id, fellBackToTemplate = fellBack)
         }
-        return trip.id
+    }
+
+    /**
+     * Rule 9: what was forgotten comes first (carriedOver = true), then the rest, each group in
+     * its old order. Every copy starts unpacked with fresh flags. Null when the source is gone (T6).
+     */
+    private suspend fun copyOf(sourceId: String, newTripId: String): List<ChecklistItemEntity>? {
+        tripDao.getTrip(sourceId) ?: return null
+        val (forgotten, rest) = checklistDao.getItems(sourceId).partition { it.forgotten }
+        return (forgotten + rest).mapIndexed { index, old ->
+            ChecklistItemEntity(tripId = newTripId, label = old.label, position = index, carriedOver = old.forgotten)
+        }
     }
 
     override suspend fun setArea(id: String, area: Area) =

@@ -5,11 +5,13 @@ package com.anthony.sentiero.data
 
 import com.anthony.sentiero.domain.Area
 import com.anthony.sentiero.domain.CompletedSummary
+import com.anthony.sentiero.domain.CreateResult
 import com.anthony.sentiero.domain.Difficulty
 import com.anthony.sentiero.domain.Hike
 import com.anthony.sentiero.domain.HikeSummary
 import com.anthony.sentiero.domain.JournalDraft
 import com.anthony.sentiero.domain.JournalSource
+import com.anthony.sentiero.domain.ListSource
 import com.anthony.sentiero.domain.PackingItem
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
@@ -20,8 +22,15 @@ interface TripRepository {
     fun observeHike(id: String): Flow<Hike?>
     fun observeItems(tripId: String): Flow<List<PackingItem>>
 
-    /** Saves the hike (with its [area], if one was picked) and its starting packing list together. Returns the new hike's id. */
-    suspend fun createHike(routeName: String, date: LocalDate, difficulty: Difficulty, area: Area? = null): String
+    /**
+     * Saves the hike (with its [area], if one was picked) and its starting packing list together:
+     * the difficulty template, or a copy of the hike in [source] (rule 9). If that hike is gone,
+     * the template is used and the result says so.
+     */
+    suspend fun createHike(
+        routeName: String, date: LocalDate, difficulty: Difficulty,
+        area: Area? = null, source: ListSource = ListSource.Template,
+    ): CreateResult
 
     /** Gives an existing hike its area (the Add-area sheet on the detail screen). */
     suspend fun setArea(id: String, area: Area)
