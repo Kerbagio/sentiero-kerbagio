@@ -92,6 +92,12 @@ Rule coverage before and after this epic:
     - **Remembered** in `SharedPreferences` behind a `UnitsPreference` interface (built into Android, so still no new dependency); the default is °C. One choice for every hike.
     - Tests: `ForecastFormatTest` +1 (conversions, edges, nulls), `HikeDetailViewModelTest` +1 (saved choice, switching saves it, chips unchanged).
 
+16. **Area search as you type (added 4 Dec at your request; replaces "search on submit" in 2.3).** Results appear while typing, like a built-in autocomplete.
+    - From 2 letters, the search starts **400 ms after the last key press**. Each key press cancels the waiting search, so a word typed quickly sends one request, not one per letter (Open-Meteo stays well inside its free limit).
+    - The keyboard's Search key and the search icon still search at once; "Type at least 2 letters." still shows only on that explicit submit, never while typing.
+    - Unchanged: the newest query wins (T5), typing drops old results, Retry, the Lebanese spelling steps (decision 14).
+    - Tests: `AreaSearchStateTest` +2 (one request after the pause for a quickly typed word; one letter never searches or complains).
+
 ## Proposed Change
 
 Final architecture (one direction, as in the week 6/8 slides):

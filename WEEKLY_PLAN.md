@@ -133,6 +133,7 @@ No planned work was done this week. 2.1 had already been built on 14 Nov; 2.2-2.
 - [x] 2.7 Delete hike: ⋮ menu, confirmation dialog, cascade, `Deleted` state, cascade test; tag `p1-complete` (2 h) *(Accept 1-3 checked on the phone Sat 28 Nov; TripDaoTest 6/6)*
 - [ ] 2.8 Suggestion chips (P2) (4 h)
 - [x] *(unplanned, Fri 4 Dec)* °C | °F switch on the forecast panel, °F also shows mph, remembered between launches (Spec 2 decision 15, ~1.5 h)
+- [x] *(unplanned, Fri 4 Dec)* Area search as you type, 400 ms after the last key press (Spec 2 decision 16, ~0.5 h)
 
 **Done when:**
 - A hike dated today can be marked done from its row and from its detail; it moves to Completed with its notes and "Forgot: …", and Undo brings it back.
