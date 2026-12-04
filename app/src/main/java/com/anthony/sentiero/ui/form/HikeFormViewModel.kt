@@ -1,6 +1,7 @@
 // UI layer (state holder): keeps what the user typed in the New hike form. Because it
 // lives in a ViewModel, the name, date, difficulty and area search survive rotation. It decides
-// when Save is allowed and asks the repository to create the hike.
+// when Save is allowed and asks the repository to create the hike, from the template or from
+// the last completed hike's list (2.9, rule 3).
 package com.anthony.sentiero.ui.form
 
 import android.database.sqlite.SQLiteException
@@ -14,13 +15,21 @@ import com.anthony.sentiero.SentieroApp
 import com.anthony.sentiero.data.TripRepository
 import com.anthony.sentiero.data.WeatherRepository
 import com.anthony.sentiero.domain.Difficulty
+import com.anthony.sentiero.domain.ListSource
 import com.anthony.sentiero.ui.components.AreaSearchState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+
+/** The "Last hike" chip: the newest completed hike (rule 3). */
+data class LastHikeOption(val id: String, val routeName: String, val totalCount: Int)
+
+/** What Save hands to navigation: the new hike, and how its list started (2.9). */
+data class SavedHike(val id: String, val fromLastHike: Boolean, val fellBackToBasics: Boolean)
 
 data class HikeFormUiState(
     val routeName: String = "",
@@ -28,9 +37,15 @@ data class HikeFormUiState(
     val difficulty: Difficulty? = null,
     val isSaving: Boolean = false,
     val saveFailed: Boolean = false, // true until the "Couldn't save" snackbar has been shown
+    val lastHike: LastHikeOption? = null, // null: no completed hike, so only the basics chip shows (rule 12)
+    val pickedLastHike: Boolean? = null,  // the user's tap; null until they choose
 ) {
     val canSave: Boolean
         get() = routeName.isNotBlank() && date != null && difficulty != null && !isSaving
+
+    /** Exactly one chip is selected; "Last hike" is preselected when it exists (CEO-6). */
+    val startsFromLastHike: Boolean
+        get() = lastHike != null && (pickedLastHike ?: true)
 }
 
 class HikeFormViewModel(
@@ -44,20 +59,43 @@ class HikeFormViewModel(
     fun onRouteNameChange(value: String) = _uiState.update { it.copy(routeName = value.take(MAX_ROUTE_NAME)) }
     fun onDatePicked(value: LocalDate) = _uiState.update { it.copy(date = value) }
     fun onDifficultyPicked(value: Difficulty) = _uiState.update { it.copy(difficulty = value) }
+    fun onListSourcePicked(fromLastHike: Boolean) = _uiState.update { it.copy(pickedLastHike = fromLastHike) }
+
+    init {
+        viewModelScope.launch {
+            repo.observeCompleted().map { it.firstOrNull() }.collect { newest ->
+                // If the last hike is deleted while the form is open, keep its chip: Save then
+                // reports "Last hike was deleted; started from basics." instead of switching silently (T6).
+                if (newest != null) {
+                    _uiState.update {
+                        it.copy(lastHike = LastHikeOption(newest.hike.id, newest.hike.routeName, newest.totalCount))
+                    }
+                }
+            }
+        }
+    }
 
     /** The area search. viewModelScope cancels a running search when the form closes (rule 17). */
     val areaSearch = AreaSearchState(weather, viewModelScope)
 
-    /** Creates the hike, then calls [onSaved] with its id so the screen can open it. */
-    fun save(onSaved: (String) -> Unit) {
+    /** Creates the hike, then calls [onSaved] so the screen can open it. */
+    fun save(onSaved: (SavedHike) -> Unit) {
         val s = _uiState.value
         if (!s.canSave) return // a second tap arrives here with isSaving = true and stops
         _uiState.update { it.copy(isSaving = true) } // set before the save starts, not inside it
         viewModelScope.launch {
             try {
                 // Save never waits on the network: only an already picked area is saved.
-                val id = repo.createHike(s.routeName, s.date!!, s.difficulty!!, area = areaSearch.pickedArea).id
-                onSaved(id)
+                val source = s.lastHike?.takeIf { s.startsFromLastHike }
+                    ?.let { ListSource.LastHike(it.id) } ?: ListSource.Template
+                val result = repo.createHike(s.routeName, s.date!!, s.difficulty!!, area = areaSearch.pickedArea, source = source)
+                onSaved(
+                    SavedHike(
+                        id = result.id,
+                        fromLastHike = source is ListSource.LastHike && !result.fellBackToTemplate,
+                        fellBackToBasics = result.fellBackToTemplate,
+                    )
+                )
             } catch (e: SQLiteException) {
                 // Only database errors: keep everything typed and let the user try again.
                 _uiState.update { it.copy(isSaving = false, saveFailed = true) }

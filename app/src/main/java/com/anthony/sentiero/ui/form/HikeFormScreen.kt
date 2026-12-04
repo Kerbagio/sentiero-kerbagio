@@ -23,6 +23,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
@@ -57,7 +63,7 @@ import com.anthony.sentiero.R
 fun HikeFormScreen(
     viewModel: HikeFormViewModel,
     onBack: () -> Unit,
-    onSaved: (String) -> Unit,
+    onSaved: (SavedHike) -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val areaUi by viewModel.areaSearch.ui.collectAsStateWithLifecycle()
@@ -148,17 +154,7 @@ fun HikeFormScreen(
             )
 
             Text(stringResource(R.string.list_starts_from), style = MaterialTheme.typography.labelLarge)
-            val count = state.difficulty?.let { templateFor(it).size }
-            FilterChip(
-                selected = true,
-                onClick = {},
-                label = {
-                    Text(
-                        if (count == null) stringResource(R.string.template_basics)
-                        else stringResource(R.string.template_basics_count, count)
-                    )
-                },
-            )
+            ListSourceChips(state, onPick = viewModel::onListSourcePicked)
 
             Button(
                 onClick = { viewModel.save(onSaved) },
@@ -191,5 +187,44 @@ fun HikeFormScreen(
         ) {
             DatePicker(state = pickerState)
         }
+    }
+}
+
+/**
+ * "Packing list starts from": the last hike (only when one is completed, rule 12) or the
+ * difficulty template. Exactly one is selected; a long route name is cut to one line, the count stays.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ListSourceChips(state: HikeFormUiState, onPick: (Boolean) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        state.lastHike?.let { last ->
+            FilterChip(
+                selected = state.startsFromLastHike,
+                onClick = { onPick(true) },
+                label = {
+                    Row {
+                        Text(
+                            stringResource(R.string.last_hike_chip, last.routeName),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false).widthIn(max = 220.dp),
+                        )
+                        Text(pluralStringResource(R.plurals.last_hike_items, last.totalCount, last.totalCount))
+                    }
+                },
+            )
+        }
+        val count = state.difficulty?.let { templateFor(it).size }
+        FilterChip(
+            selected = !state.startsFromLastHike,
+            onClick = { onPick(false) },
+            label = {
+                Text(
+                    if (count == null) stringResource(R.string.template_basics)
+                    else stringResource(R.string.template_basics_count, count)
+                )
+            },
+        )
     }
 }

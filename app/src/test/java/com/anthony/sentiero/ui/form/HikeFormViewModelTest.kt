@@ -1,10 +1,15 @@
 // JVM test for HikeFormViewModel's Save with fake repositories instead of Room and the network.
 // Card: protects=typed-but-unpicked area text never becomes an area, and a picked area is saved
-// (DR-2D, rule 17); fails_when=the typed text is saved as an area or the picked area is lost;
+// (DR-2D, rule 17); "Last hike" is preselected when a completed hike exists and Save copies it
+// (CEO-6, rule 3); fails_when=the typed text is saved as an area, the picked area is lost, the
+// basics chip stays selected, or Save ignores the selected chip;
 // no_claim=Room writes the three columns (instrumented tests cover the database)
 package com.anthony.sentiero.ui.form
 
 import com.anthony.sentiero.domain.Area
+import com.anthony.sentiero.domain.CompletedSummary
+import com.anthony.sentiero.domain.Hike
+import com.anthony.sentiero.domain.ListSource
 import com.anthony.sentiero.domain.Difficulty
 import com.anthony.sentiero.domain.Place
 import com.anthony.sentiero.domain.PlaceSearchResult
@@ -64,5 +69,25 @@ class HikeFormViewModelTest {
         advanceUntilIdle()
 
         assertEquals(listOf(null, Area("Bsharri, North Lebanon", 34.25, 36.01)), repo.createdAreas)
+    }
+
+    @Test
+    fun lastHikeIsPreselectedWhenACompletedHikeExists() = runTest(dispatcher) {
+        val chouf = Hike("chouf", "Chouf Cedars Loop", LocalDate.of(2026, 11, 22), Difficulty.EASY)
+        val repo = FakeTripRepository()
+        repo.completed.value = listOf(CompletedSummary(chouf, totalCount = 10, forgottenCount = 1, firstForgotten = "Sun hat"))
+        val viewModel = HikeFormViewModel(repo, FakeWeatherRepository())
+        advanceUntilIdle()
+
+        assertEquals(LastHikeOption("chouf", "Chouf Cedars Loop", 10), viewModel.uiState.value.lastHike)
+        assertEquals(true, viewModel.uiState.value.startsFromLastHike)
+
+        var saved: SavedHike? = null
+        viewModel.fillRequiredFields()
+        viewModel.save { saved = it }
+        advanceUntilIdle()
+
+        assertEquals(listOf<ListSource>(ListSource.LastHike("chouf")), repo.createdSources)
+        assertEquals(SavedHike("new-hike", fromLastHike = true, fellBackToBasics = false), saved)
     }
 }

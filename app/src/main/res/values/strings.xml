@@ -60,6 +60,14 @@
     <string name="list_starts_from">Packing list starts from</string>
     <string name="template_basics">Day-hike basics</string>
     <string name="template_basics_count">Day-hike basics (%d)</string>
+    <!-- 2.9: the route is cut to one line, the count after it always shows -->
+    <string name="last_hike_chip">Last hike: %1$s</string>
+    <plurals name="last_hike_items">
+        <item quantity="one">\u0020(%d item)</item>
+        <item quantity="other">\u0020(%d items)</item>
+    </plurals>
+    <string name="fell_back_to_basics">Last hike was deleted; started from basics.</string>
+    <string name="forgot_last_time">Forgot last time</string>
     <string name="save_hike">Save hike</string>
     <string name="save_failed">Couldn\'t save. Try again.</string>
     <string name="ok">OK</string>

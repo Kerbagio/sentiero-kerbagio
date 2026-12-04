@@ -78,6 +78,8 @@ import androidx.compose.material3.ScaffoldDefaults
 fun HikeDetailScreen(
     viewModel: HikeDetailViewModel,
     onBack: () -> Unit,
+    fromLastHike: Boolean = false,     // 2.9: the list was just copied from the last hike
+    fellBackToBasics: Boolean = false, // 2.9: the last hike was gone, so the template was used
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val addText by viewModel.addText.collectAsStateWithLifecycle()
@@ -94,6 +96,15 @@ fun HikeDetailScreen(
     val undoText = stringResource(R.string.undo)
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
+
+    // T6: say once that the last hike was gone; the saveable flag stops a repeat on rotation.
+    var fallbackShown by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (fellBackToBasics && !fallbackShown) {
+            fallbackShown = true
+            snackbarHostState.showSnackbar(context.getString(R.string.fell_back_to_basics))
+        }
+    }
 
     // Each event from the ViewModel becomes one snackbar.
     LaunchedEffect(Unit) {

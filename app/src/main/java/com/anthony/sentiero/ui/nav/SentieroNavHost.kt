@@ -46,18 +46,20 @@ fun SentieroNavHost() {
                 viewModel = viewModel(factory = HikeFormViewModel.Factory),
                 onBack = { navController.navigateUp() },
                 // Open the new hike and remove the form, so Back goes to Upcoming.
-                onSaved = { id ->
-                    navController.navigate(HikeDetail(id)) {
+                onSaved = { saved ->
+                    navController.navigate(HikeDetail(saved.id, saved.fromLastHike, saved.fellBackToBasics)) {
                         popUpTo<HikeForm> { inclusive = true }
                     }
                 },
             )
         }
         composable<HikeDetail> { entry ->
-            val id = entry.toRoute<HikeDetail>().id
+            val route = entry.toRoute<HikeDetail>()
             HikeDetailScreen(
-                viewModel = viewModel(factory = HikeDetailViewModel.factory(id)),
+                viewModel = viewModel(factory = HikeDetailViewModel.factory(route.id)),
                 onBack = { navController.navigateUp() },
+                fromLastHike = route.fromLastHike,
+                fellBackToBasics = route.fellBackToBasics,
             )
         }
     }
