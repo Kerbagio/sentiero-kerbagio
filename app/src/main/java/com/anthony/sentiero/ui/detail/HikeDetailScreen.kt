@@ -1,5 +1,6 @@
 // UI layer (screen): the saved hike, its forecast panel and its packing checklist; a completed
-// hike opens read-only in journal mode with its notes (2.5). It only draws
+// hike opens read-only in journal mode with its notes (2.5). Items carried over from the last hike
+// wear the "Forgot last time" tag and, on arrival from the form, a short fading tint (2.9). It only draws
 // HikeDetailViewModel's state and reports ticks, adds, deletes and area picks; it never writes to the database itself.
 package com.anthony.sentiero.ui.detail
 
@@ -72,6 +73,13 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.union
 import androidx.compose.material3.ScaffoldDefaults
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -96,6 +104,16 @@ fun HikeDetailScreen(
     val undoText = stringResource(R.string.undo)
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
+
+    // The arrival tint plays once per visit from the form; rotation doesn't replay it.
+    var arrivalPlayed by rememberSaveable { mutableStateOf(false) }
+    val hasContent = state is HikeDetailUiState.Content
+    LaunchedEffect(hasContent) {
+        if (hasContent && fromLastHike && !arrivalPlayed) {
+            delay(ARRIVAL_MS.toLong())
+            arrivalPlayed = true
+        }
+    }
 
     // T6: say once that the last hike was gone; the saveable flag stops a repeat on rotation.
     var fallbackShown by rememberSaveable { mutableStateOf(false) }
@@ -252,6 +270,7 @@ fun HikeDetailScreen(
                     } else {
                         PackingRow(
                             item,
+                            arrival = fromLastHike && !arrivalPlayed && item.carriedOver,
                             onTick = { checked -> viewModel.onTick(item.id, checked) },
                             onDelete = { viewModel.onDelete(item.id) },
                         )
@@ -367,22 +386,42 @@ private fun JournalRow(item: PackingItem) {
     }
 }
 
+/** DESIGN.md Motion: the arrival tint fades over 0.9 s with an emphasized-decelerate curve. */
+private const val ARRIVAL_MS = 900
+private val ArrivalEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+
 /**
  * The checkbox and label are one toggle (easy to tap, read by TalkBack as one element);
- * the ✕ beside it is its own 48dp button.
+ * the ✕ beside it is its own 48dp button. A carried-over item wears the memory tag, and with
+ * [arrival] its background starts tinted and fades out. Compose follows the system animator
+ * scale, so with "Remove animations" on, the tint ends at once and never shows.
  */
 @Composable
-private fun PackingRow(item: PackingItem, onTick: (Boolean) -> Unit, onDelete: () -> Unit) {
+private fun PackingRow(item: PackingItem, arrival: Boolean, onTick: (Boolean) -> Unit, onDelete: () -> Unit) {
+    val tint = MaterialTheme.colorScheme.tertiaryContainer
+    val fade = remember { Animatable(if (arrival) 1f else 0f) }
+    LaunchedEffect(Unit) {
+        if (fade.value > 0f) fade.animateTo(0f, tween(ARRIVAL_MS, easing = ArrivalEasing))
+    }
+    val forgotLastTime = stringResource(R.string.forgot_last_time)
+    val packedState = stringResource(if (item.isPacked) R.string.state_packed else R.string.state_not_packed)
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .drawBehind { drawRect(tint.copy(alpha = fade.value)) } // read while drawing: no recomposition per frame
+            .padding(start = 16.dp, end = 4.dp),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .weight(1f)
                 .heightIn(min = 56.dp)
-                .toggleable(value = item.isPacked, role = Role.Checkbox, onValueChange = onTick),
+                .toggleable(value = item.isPacked, role = Role.Checkbox, onValueChange = onTick)
+                // TalkBack (DR-6B): "Headlamp, not packed, forgot last time".
+                .semantics {
+                    if (item.carriedOver) stateDescription = "$packedState, ${forgotLastTime.lowercase()}"
+                },
         ) {
             Checkbox(checked = item.isPacked, onCheckedChange = null)
             Text(
@@ -390,8 +429,12 @@ private fun PackingRow(item: PackingItem, onTick: (Boolean) -> Unit, onDelete: (
                 style = MaterialTheme.typography.bodyLarge,
                 color = if (item.isPacked) MaterialTheme.colorScheme.onSurfaceVariant
                 else MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(start = 16.dp),
+                modifier = Modifier.padding(start = 16.dp).weight(1f, fill = false),
             )
+            if (item.carriedOver) {
+                // Its text is already in the state description, so TalkBack doesn't read it twice.
+                MemoryTag(forgotLastTime, Modifier.padding(start = 8.dp).clearAndSetSemantics {})
+            }
         }
         IconButton(onClick = onDelete) {
             Icon(
