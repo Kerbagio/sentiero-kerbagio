@@ -70,6 +70,9 @@
     </plurals>
     <string name="fell_back_to_basics">Last hike was deleted; started from basics.</string>
     <string name="forgot_last_time">Forgot last time</string>
+    <string name="same_route_date">You hiked this on %1$s.</string>
+    <string name="same_route_note">You hiked this on %1$s: “%2$s”</string>
+    <string name="open_journal_entry">Open journal entry</string>
     <string name="save_hike">Save hike</string>
     <string name="save_failed">Couldn\'t save. Try again.</string>
     <string name="ok">OK</string>

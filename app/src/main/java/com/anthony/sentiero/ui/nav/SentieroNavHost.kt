@@ -58,6 +58,8 @@ fun SentieroNavHost() {
             HikeDetailScreen(
                 viewModel = viewModel(factory = HikeDetailViewModel.factory(route.id)),
                 onBack = { navController.navigateUp() },
+                // A new entry on top, so Back returns to the hike that showed the note.
+                onOpenHike = { id -> navController.navigate(HikeDetail(id)) },
                 fromLastHike = route.fromLastHike,
                 fellBackToBasics = route.fellBackToBasics,
             )

@@ -4,6 +4,7 @@
 // rule 18 decides locally, and only a new (area, date) fetches, so ticks and rotation never refetch.
 // The suggestion chips (rule 19) are the loaded forecast checked against the current item labels.
 // The °C | °F choice is read from and saved to UnitsPreference, so every hike shows the same units.
+// An upcoming hike also looks for the same route in the journal (rule 14) to show "You hiked this on…".
 package com.anthony.sentiero.ui.detail
 
 import android.database.sqlite.SQLiteException
@@ -27,6 +28,8 @@ import com.anthony.sentiero.domain.Units
 import com.anthony.sentiero.domain.WeatherFailure
 import com.anthony.sentiero.domain.forecastCard
 import com.anthony.sentiero.domain.label
+import com.anthony.sentiero.domain.noteExcerpt
+import com.anthony.sentiero.domain.sameRouteMatch
 import com.anthony.sentiero.domain.suggest
 import com.anthony.sentiero.ui.components.AreaSearchState
 import com.anthony.sentiero.ui.shortDate
@@ -57,8 +60,12 @@ sealed interface HikeDetailUiState {
         val packed: Int,
         val total: Int,
         val items: List<PackingItem>,
+        val sameRoute: SameRouteNote? = null, // upcoming only: the same route in the journal (2.11)
     ) : HikeDetailUiState
 }
+
+/** "You hiked this on <dateLabel>." or, with notes, 'You hiked this on <dateLabel>: "<excerpt>"'. */
+data class SameRouteNote(val hikeId: String, val dateLabel: String, val excerpt: String?)
 
 /** What the forecast panel shows. Hidden = no panel at all (past or completed hike). */
 sealed interface ForecastPanelUi {
@@ -88,7 +95,7 @@ class HikeDetailViewModel(
     private val deleted = MutableStateFlow(false)
 
     val uiState: StateFlow<HikeDetailUiState> =
-        combine(repo.observeHike(hikeId), repo.observeItems(hikeId), deleted) { hike, items, wasDeleted ->
+        combine(repo.observeHike(hikeId), repo.observeItems(hikeId), deleted, repo.observeCompleted()) { hike, items, wasDeleted, completed ->
             if (hike == null) {
                 if (wasDeleted) HikeDetailUiState.Deleted else HikeDetailUiState.NotFound
             } else {
@@ -101,6 +108,10 @@ class HikeDetailViewModel(
                     packed = items.count { it.isPacked },
                     total = items.size,
                     items = items,
+                    // Rule 14 in upcoming mode only; a journal entry doesn't point to another one.
+                    sameRoute = if (hike.completedAt != null) null else sameRouteMatch(hike, completed)?.let { match ->
+                        SameRouteNote(match.id, shortDate(match.date, LocalDate.now(clock)), noteExcerpt(match.notes))
+                    },
                 )
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HikeDetailUiState.Loading)

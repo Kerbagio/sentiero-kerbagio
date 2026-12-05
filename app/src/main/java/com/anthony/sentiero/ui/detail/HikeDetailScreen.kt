@@ -44,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -86,6 +87,7 @@ import kotlinx.coroutines.delay
 fun HikeDetailScreen(
     viewModel: HikeDetailViewModel,
     onBack: () -> Unit,
+    onOpenHike: (String) -> Unit,      // 2.11: the same-route note opens that journal entry
     fromLastHike: Boolean = false,     // 2.9: the list was just copied from the last hike
     fellBackToBasics: Boolean = false, // 2.9: the last hike was gone, so the template was used
 ) {
@@ -227,6 +229,7 @@ fun HikeDetailScreen(
                                 fontStyle = if (s.notes == null) FontStyle.Italic else FontStyle.Normal,
                             )
                         }
+                        s.sameRoute?.let { note -> SameRouteRow(note, onClick = { onOpenHike(note.hikeId) }) }
                         // DR-1B order: title, date line, forecast panel, then packing.
                         // (A completed hike's panel is Hidden, so it draws nothing.)
                         ForecastPanel(
@@ -469,4 +472,27 @@ private fun AddItemField(text: String, onTextChange: (String) -> Unit, onSubmit:
         },
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
     )
+}
+
+/**
+ * Rule 14 (DR-7B): the same route in the journal, styled as the memory tag because it is something
+ * the app remembered. The whole row opens that journal entry; TalkBack reads it as a button.
+ */
+@Composable
+private fun SameRouteRow(note: SameRouteNote, onClick: () -> Unit) {
+    val text = if (note.excerpt == null) {
+        stringResource(R.string.same_route_date, note.dateLabel)
+    } else {
+        stringResource(R.string.same_route_note, note.dateLabel, note.excerpt)
+    }
+    val openLabel = stringResource(R.string.open_journal_entry)
+    Box(
+        contentAlignment = Alignment.CenterStart,
+        modifier = Modifier
+            .padding(top = 8.dp)
+            .heightIn(min = 48.dp)
+            .clickable(onClickLabel = openLabel, role = Role.Button, onClick = onClick),
+    ) {
+        MemoryTag(text)
+    }
 }
