@@ -149,7 +149,7 @@ No planned work was done this week. 2.1 had already been built on 14 Nov; 2.2-2.
 **Planned: ~24 h** (was ~19 h; 2.18 added on 28 Nov, 2.12-2.14 moved to week 7)
 - [x] 2.9 Start from last hike + memory tag + arrival (6 h) *(Accept 2, 3, 4, 6 checked on the phone over adb Fri 4 Dec; Accept 1 not shown (completed hikes exist), Accept 5 covered by RoomTripRepositoryTest; 65/65 JVM tests, 13/13 on the phone)*
 - [x] 2.10 Add something you forgot (4 h) *(Accept 1-4 checked on the phone over adb Sat 5 Dec on a throwaway hike, then deleted; 67/67 JVM tests, RoomTripRepositoryTest 8/8 on the phone)*
-- [ ] 2.11 Same-route note; tag `p2-complete` (2 h)
+- [x] 2.11 Same-route note; tag `p2-complete` (2 h) *(Accept 1-4 checked on the phone over adb Sat 5 Dec on throwaway hikes, then deleted; JournalRulesTest 4/4, 71/71 JVM tests)*
 - [ ] 2.18 Capture script `tools/fetch_trails.py` + `landmarks_seed.json` → `assets/landmarks.json` (2 h)
 - [ ] 2.18 `Landmarks.kt` rules, `AssetLandmarkRepository` + LandmarkDataTest ×4, TrailRulesTest ×3 (2 h)
 - [ ] 2.18 MapLibre dependency, `MapLibreView` (AndroidView + lifecycle), marker and trail layers, marker taps, hill shading (4.5 h)
