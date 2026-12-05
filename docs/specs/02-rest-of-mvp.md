@@ -89,7 +89,8 @@ Rule coverage before and after this epic:
 15. **°C or °F (added 4 Dec at your request, with 2.8).** A two-segment **°C | °F** switch sits on the forecast panel's title line, so anyone can read the forecast in the units they know.
     - **°F also shows wind in mph** (one "imperial" choice). Rain % and UV don't change.
     - **Only the display converts** (`domain/Units.kt`, `ForecastFormat.kt`). The forecast stays metric, and so do the suggestion rules (rule 19), so a chip fires on the same day whatever the user picked. °F is converted from the already-rounded Celsius (decision 2), so the Warm layer edge 5° shows as 41°.
-    - **Remembered** in `SharedPreferences` behind a `UnitsPreference` interface (built into Android, so still no new dependency); the default is °C. One choice for every hike.
+    - **Remembered** in Preferences DataStore behind a `UnitsPreference` interface (`units: Flow<Units>`, `suspend set`); the default is °C. One choice for every hike.
+    - *Changed 5 Dec:* it was first built on `SharedPreferences` to avoid a dependency, but the week 6 slides call SharedPreferences legacy and use DataStore for new preferences. It now follows the course's `SettingsRepository` pattern, with `datastore-preferences` 1.2.1 (the Campus Companion workshop's version). A `SharedPreferencesMigration` moves a choice saved by the first version.
     - Tests: `ForecastFormatTest` +1 (conversions, edges, nulls), `HikeDetailViewModelTest` +1 (saved choice, switching saves it, chips unchanged).
 
 16. **Area search as you type (added 4 Dec at your request; replaces "search on submit" in 2.3).** Results appear while typing, like a built-in autocomplete.
@@ -120,6 +121,7 @@ Final architecture (one direction, as in the week 6/8 slides):
 - **2.2:** `com.squareup.retrofit2:retrofit` and `com.squareup.retrofit2:converter-kotlinx-serialization` (same version, latest stable; the official converter since Retrofit 2.11). Add `<uses-permission android:name="android.permission.INTERNET" />`.
 - **2.16:** `androidx.work:work-runtime-ktx` and `<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />`.
 - **2.18:** `org.maplibre.gl:android-sdk` (no key, no new permission).
+- **Decision 15 (5 Dec):** `androidx.datastore:datastore-preferences` 1.2.1 for the °C | °F choice.
 - No other new dependencies.
 
 **Repository interfaces** (decision 12). If Spec 1 shipped `class TripRepository`, extract the interface with Android Studio's Refactor ▸ Extract ▸ Interface and rename the class `RoomTripRepository`.

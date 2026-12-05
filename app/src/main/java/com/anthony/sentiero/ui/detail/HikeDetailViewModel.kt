@@ -116,8 +116,11 @@ class HikeDetailViewModel(
 
     /** °C + km/h or °F + mph; only the display changes, the chips stay on metric values. */
     val units: StateFlow<Units> = unitsPreference.units
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Units.METRIC)
 
-    fun onUnitsChange(units: Units) = unitsPreference.set(units)
+    fun onUnitsChange(units: Units) {
+        viewModelScope.launch { unitsPreference.set(units) } // DataStore writes are suspend
+    }
 
     private var forecastJob: Job? = null
     private var forecastKey: ForecastCard.Request? = null // the last (area, date) fetched

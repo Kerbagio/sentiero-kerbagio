@@ -123,6 +123,7 @@ class HikeDetailViewModelTest {
         val saved = FakeUnitsPreference(Units.IMPERIAL)
         val viewModel = HikeDetailViewModel("hike", FakeTripRepository(placedHike), weather, clock, saved)
         backgroundScope.launch { viewModel.suggestions.collect {} } // WhileSubscribed needs a collector
+        backgroundScope.launch { viewModel.units.collect {} }
         advanceUntilIdle()
 
         assertEquals(Units.IMPERIAL, viewModel.units.value)

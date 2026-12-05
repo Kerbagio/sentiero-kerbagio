@@ -13,7 +13,7 @@ The demonstrated feature: **create a hike, complete its packing items, and see t
 - **Packing checklist:** each hike starts with 10, 12 or 14 items depending on its difficulty. Every tick is saved immediately, and "Packing · 3 of 12" shows the progress.
 - **Upcoming:** hikes sorted by date, each with its packing progress. Tap one to open it.
 - **Start from your last hike:** once a hike is completed, New hike offers "Last hike: <route> (N items)" next to "Day-hike basics", and picks it by default. The new list copies the last hike's items, unpacked, with whatever you forgot last time at the top, tagged **Forgot last time** in orange; those rows fade in with a short tint when the hike opens. If that hike was deleted in the meantime, the new hike starts from the basics and says so.
-- **Saved on the phone:** hikes and ticks are stored in a Room (SQLite) database, so they survive closing or force-stopping the app. Only the area search and the forecast need internet.
+- **Saved on the phone:** hikes and ticks are stored in a Room (SQLite) database, so they survive closing or force-stopping the app. Only the area search and the forecast need internet. The °C | °F choice is a small setting, so it is saved with Preferences DataStore instead.
 - Since the midterm: you can add your own items, and delete items with Undo.
 - **Completed tab (the trail journal):** a bottom bar switches between Upcoming and Completed. Completed lists finished hikes, newest first, with two lines of notes and what you forgot ("Forgot: Headlamp +2 more"). A completed hike opens read-only in journal mode. From a hike's date on, its Upcoming row and its detail screen show **Mark as done**: a sheet asks "How did it go?", takes your notes and what you forgot, and saves it all to the journal in one step, with Undo. Closing the sheet with unsaved notes asks "Discard your notes?" first.
 - **Delete a hike:** the ⋮ menu on a hike's screen deletes it, with its packing list and notes, after a confirmation.
@@ -50,7 +50,7 @@ From the command line instead:
 
 ## How it's built
 
-Kotlin, Jetpack Compose, Material 3, Navigation Compose (type-safe routes), ViewModel + StateFlow, Room, and Retrofit with kotlinx.serialization for the Open-Meteo weather API (free, no key): place search on the New hike form and the forecast panel on the detail screen.
+Kotlin, Jetpack Compose, Material 3, Navigation Compose (type-safe routes), ViewModel + StateFlow, Room, Preferences DataStore (the °C | °F setting), and Retrofit with kotlinx.serialization for the Open-Meteo weather API (free, no key): place search on the New hike form and the forecast panel on the detail screen.
 
 ```
 Screens (Compose) → ViewModel (StateFlow) → Repository → DAO (Room) → sentiero.db on the phone
@@ -59,7 +59,7 @@ Screens (Compose) → ViewModel (StateFlow) → Repository → DAO (Room) → se
 | Folder | What's in it |
 |---|---|
 | `app/src/main/java/com/anthony/sentiero/ui/` | The three screens, their ViewModels, and navigation |
-| `app/src/main/java/com/anthony/sentiero/data/` | The repositories, plus the Room database, entities and DAOs in `local/`, and the Open-Meteo Retrofit interfaces and JSON types in `remote/` |
+| `app/src/main/java/com/anthony/sentiero/data/` | The repositories and the °C | °F setting (DataStore), plus the Room database, entities and DAOs in `local/`, and the Open-Meteo Retrofit interfaces and JSON types in `remote/` |
 | `app/src/main/java/com/anthony/sentiero/domain/` | Plain models and the starting packing lists (`Templates.kt`) |
 | `docs/` | Design document, specs and plan |
 
