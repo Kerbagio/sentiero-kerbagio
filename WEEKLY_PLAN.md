@@ -64,7 +64,7 @@ Anything not built by the deadline is dropped from the end of P3: the reminder (
 
 **Done when:** on a fresh install, "Jabal Moussa Reserve", Sat 14 Nov, Moderate opens with 12 items. You tick 3, force-stop, reopen, and see the same 3 ticks. The 3 tests are green, `midterm-demo` is tagged, and the rehearsal fits in 5 minutes.
 
-**Top risk:** Navigation Compose isn't in the slides, and the first Room/KSP build errors can eat a day.
+**Top risk:** Navigation Compose isn't in the slides *(wrong, found 5 Dec: it is week 9)*, and the first Room/KSP build errors can eat a day.
 
 **Fallback:** create → tick → restart is the part you can't cut. If you're behind on Thursday, move the bundled fonts and the rotation check to week 2. Never cut the restart test.
 

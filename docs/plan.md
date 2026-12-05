@@ -26,10 +26,10 @@ Mode: HOLD SCOPE (explicit user instruction: "pick Hold Scope mode"). Review dep
 | Room entity, DAO, repository, ViewModel `stateIn` | Week 6 "My Tasks" workshop (TaskEntity, TaskDao with `observeAll(): Flow`, `@Upsert`, `TaskRepository`, `TaskViewModel`) maps one-to-one to trips and checklist items |
 | Retrofit service, DTO → domain mapping, Loading/Content/Empty/Error + Retry | Week 7 "Campus Events feed" workshop (`CampusApi`, `EventsRemoteDataSource`, `EventsRepository`, failure exercise) |
 | Sealed UiState + `collectAsStateWithLifecycle` | Week 8 MVVM workshop (`TasksUiState`) |
-| WorkManager + notification channel | Week 9 slides (no workshop code) |
-| Navigation Compose | None in the course material: new learning |
+| WorkManager + notification channel | Week 10 slides and workshops: a durable `RefreshEventsWorker` refresh, and an Event-updates notification (channel at startup, permission asked in context) |
+| Navigation Compose | Week 9 "Tasks → Events" (`NavHost`, string routes, screens get callbacks, Back = `popBackStack()`). This app uses type-safe routes, which week 9 lists as a later topic |
 
-REALITY: premise-table finding unverified=1 (Navigation Compose is not in the uploaded slides; whether it was taught in class is unknown) docs/designs/hiking-trip-planner.md:30
+REALITY: premise-table finding unverified=1 (Navigation Compose is not in the uploaded slides; whether it was taught in class is unknown) docs/designs/hiking-trip-planner.md:30 *(Resolved 5 Dec: the full course folder shows Navigation Compose is taught in week 9, with string routes; type-safe routes are listed there as a later topic.)*
 REALITY: already-done pass no commits on main; nothing built yet (git log: "does not have any commits yet") docs/plan.md:9
 REALITY: surface-check pass Open-Meteo forecast params `daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,uv_index_max`, `start_date`/`end_date` (ISO 8601), `timezone` confirmed against an Open-Meteo OpenAPI mirror and client libraries [static evidence; no live probe, the workspace cannot reach the API] docs/designs/hiking-trip-planner.md:91
 REALITY: binding-decisions pass three user decisions from 2026-11-01 honored; none overruled docs/plan.md:9
@@ -97,9 +97,9 @@ Separate lists per difficulty. Effort M, risk low. ✅ Most tailored ❌ Three l
 Question: D3 — CEO-3: Keep the evening-before reminder?
 Header: Reminder
 A) Keep, last MVP slice (recommended)
-Per-trip toggle, fires 18:00 the evening before. Effort M, risk medium. ✅ Covers week 9 (WorkManager, channels) ✅ Only feature that justifies a runtime permission ❌ Must cancel or reschedule on edit, delete and complete
+Per-trip toggle, fires 18:00 the evening before. Effort M, risk medium. ✅ Covers week 10 (WorkManager, channels) ✅ Only feature that justifies a runtime permission ❌ Must cancel or reschedule on edit, delete and complete
 B) Defer to TODOS.md
-Not built in this project. Effort S (zero implementation). ✅ Saves about 2 days ✅ No permission flow ❌ Week 9 content and the brief's optional item are unused
+Not built in this project. Effort S (zero implementation). ✅ Saves about 2 days ✅ No permission flow ❌ Week 10 content and the brief's optional item are unused
 
 ## currentDecision (CEO-4)
 Question: D4 — CEO-4: Photos on completed hikes?
@@ -362,7 +362,7 @@ Full loop (final)                  | Manual on emulator| Chouf done → Jabal Mo
 
 | ID and owner | Contract and evidence | Current | Proposed | Status | Exact approval and scope |
 |---|---|---|---|---|---|
-| CEO-5 reminder timing (user) | CEO-3 says "fires 18:00"; WorkManager (week 9) may delay work under Doze; exact alarms need a special permission | "Fires at 18:00" | A) WorkManager, promise "around 18:00" | approved | User chose "Around 18:00 (recommended)" in D5. Scope: reminder timing wording and mechanism; CEO-3 otherwise unchanged |
+| CEO-5 reminder timing (user) | CEO-3 says "fires 18:00"; WorkManager (week 10) may delay work under Doze; exact alarms need a special permission | "Fires at 18:00" | A) WorkManager, promise "around 18:00" | approved | User chose "Around 18:00 (recommended)" in D5. Scope: reminder timing wording and mechanism; CEO-3 otherwise unchanged |
 | CEO-6 default chip (user) | R3-1; rule 12 | Template preselected only when it is alone | A) "Last hike" preselected whenever it exists | approved | User chose "Last hike (recommended)" in D6. Scope: rule 12 default only; exactly one chip always selected |
 | CEO-7 same-route note (user) | R3-9; rule 14 exact match vs "any repeat" claim | Claim says any repeat; rule needs identical names | A) Narrow the claim to the same route name | approved | User chose "Same route name only (recommended)" in D7. Scope: rule 14 unchanged; the "any repeat" claim in What Makes This Cool narrows to "the same route name" |
 
@@ -370,9 +370,9 @@ Full loop (final)                  | Manual on emulator| Chouf done → Jabal Mo
 Question: D5 — CEO-5: How exact must the reminder time be?
 Header: Reminder time
 A) Around 18:00 (recommended)
-WorkManager one-time job with an initial delay; Android may delay it a little. Effort S, risk low. ✅ Week 9 tool, no extra permission ✅ Survives reboot ❌ Can arrive minutes late under battery saving
+WorkManager one-time job with an initial delay; Android may delay it a little. Effort S, risk low. ✅ Week 10 tool, no extra permission ✅ Survives reboot ❌ Can arrive minutes late under battery saving
 B) Exactly 18:00
-AlarmManager exact alarm + SCHEDULE_EXACT_ALARM special permission. Effort M, risk medium. ✅ Precise time ❌ A second permission that is hard to justify for a packing nudge ❌ Not the week 9 tool
+AlarmManager exact alarm + SCHEDULE_EXACT_ALARM special permission. Effort M, risk medium. ✅ Precise time ❌ A second permission that is hard to justify for a packing nudge ❌ Not the week 10 tool
 
 ## currentDecision (CEO-6)
 Question: D6 — CEO-6: When both chips show on the new-trip form, which starts selected?
@@ -401,7 +401,7 @@ Approval readiness: PASS — CEO-1 (D1 "Risk-first tiers (recommended)"), CEO-2 
 - Routed to the design review: Completed empty and no-match states (R3-23, R3-11); search position (R3-12); checklist zero-items state; Save destination (R3-17); where Mark as done lands (R3-31); sheet dismiss (R3-28); area field states (R3-2); UV on card (R3-6); empty-notes note (R3-10); forecast error copy (R3-16); trip/hike vocabulary (Q1); input length caps and RTL names (Section 3); reminder confirmation copy.
 
 ## Reality rows
-REALITY: premise-table finding unverified=1 (Navigation Compose not in uploaded slides; class coverage unknown) docs/designs/hiking-trip-planner.md:30
+REALITY: premise-table finding unverified=1 (Navigation Compose not in uploaded slides; class coverage unknown) docs/designs/hiking-trip-planner.md:30 *(Resolved 5 Dec: the full course folder shows Navigation Compose is taught in week 9, with string routes; type-safe routes are listed there as a later topic.)*
 REALITY: already-done pass no commits on main yet docs/plan.md:9
 REALITY: surface-check pass geocoding `/v1/search` live-checked (no-match body has no "results" key; "Tripoli" returns Libya first); forecast params static-checked only (endpoint blocks automated fetch) docs/plan.md:186
 REALITY: binding-decisions pass all 2026-11-01 user decisions honored docs/plan.md:9
@@ -419,8 +419,8 @@ REALITY: pr-count pass solo, commits to main, no PR queue docs/plan.md:1
 - Week 6 "My Tasks" (Room entity, DAO, repository, ViewModel `stateIn`): reused as the shape of trips and checklist items.
 - Week 7 "Campus Events feed" (Retrofit, DTO mapping, Loading/Content/Empty/Error + Retry, failure exercise): reused for geocoding and forecast.
 - Week 8 MVVM workshop (sealed UiState, `collectAsStateWithLifecycle`): reused for every screen.
-- Week 9 slides (WorkManager, notification channels): reused for the reminder; no workshop code to copy.
-- Nothing exists for Navigation Compose in the course material.
+- Week 10 slides and workshops (WorkManager, notification channels, runtime permission): reused for the reminder. *(Corrected 5 Dec: this was "week 9, no workshop code".)*
+- Week 9 Navigation Compose (`NavHost`, string routes, callbacks into screens): the base for the app's navigation, which goes one step further with type-safe routes. *(Corrected 5 Dec: this said nothing existed.)*
 
 ## Dream state delta
 After this plan ships, the app is a complete course MVP with the loop: about 80% of the 12-month ideal's core (planning, packing, journal, memory between hikes). Missing for the ideal: photos, sharing lists with friends, export, and polish for daily real-world use.
@@ -768,7 +768,7 @@ None.
 Target (fixed): this plan (`docs/plan.md`) with its baseline `docs/designs/hiking-trip-planner.md`, `DESIGN.md` and `TODOS.md`. Report file: this file. No code exists yet (no commits), so every path below is proposed.
 
 ### Scope Challenge A
-- **Reuse:** week 6 Room "My Tasks" (entity, DAO with `Flow` reads and suspend writes, repository, ViewModel `stateIn`); week 7 Retrofit workshop (`@Serializable` DTOs with `@SerialName`, DTO → domain mapping in the repository, failure classification: no connection, 4xx, 5xx, serialization mismatch); week 8 sealed `UiState`; week 9 WorkManager + notification channels. Kotlin serialization is already the course's JSON path (week 7 PDF, slide 7), and type-safe Navigation Compose (stable since 2.8.0) uses the same plugin [Layer 1].
+- **Reuse:** week 6 Room "My Tasks" (entity, DAO with `Flow` reads and suspend writes, repository, ViewModel `stateIn`); week 7 Retrofit workshop (`@Serializable` DTOs with `@SerialName`, DTO → domain mapping in the repository, failure classification: no connection, 4xx, 5xx, serialization mismatch); week 8 sealed `UiState`; week 10 WorkManager + notification channels. Kotlin serialization is already the course's JSON path (week 7 PDF, slide 7), and type-safe Navigation Compose (stable since 2.8.0) uses the same plugin [Layer 1].
 - **Minimum changes:** the CEO tiers (CEO-1) already order the work and name the drop order; no further cuts proposed.
 - **Complexity (estimated):** ~35 new Kotlin files; new classes over 2 (5 ViewModels, 2 repositories, 2 DAOs, database, AppContainer, ReminderScheduler + Worker, 4 pure rule files). Gate B applies.
 - **Search check:** type-safe routes `@Serializable object/data class` + `composable<T>` + `toRoute()`; note `SavedStateHandle.toRoute` depends on Android `Bundle` (official Navigation 2.8 article), which matters for JVM ViewModel tests.
@@ -1058,7 +1058,7 @@ Synthesized from this review's findings. Each task derives from a specific findi
 
 ## Eng Review Completion Summary
 - Step 0: Scope Challenge — scope accepted as-is (Original arrangement, D1)
-- Reality rows: 7/7 applicable rows emitted (PLAN_REALITY line below), 1 unverified premise (Navigation Compose class coverage)
+- Reality rows: 7/7 applicable rows emitted (PLAN_REALITY line below), 1 unverified premise (Navigation Compose class coverage; resolved 5 Dec: week 9)
 - Architecture Review: 8 issues found (all resolved: D2-D8 + 1 determined)
 - Code Quality Review: 4 issues found (D9-D12)
 - Test Review: diagram produced, 32 planned paths, 2 method choices (D13-D14); test plan artifact written
@@ -1071,7 +1071,7 @@ Synthesized from this review's findings. Each task derives from a specific findi
 - Parallelization: 1 lane, 0 parallel / 1 sequential
 - Lake Score: 8/9 (answers scored for completeness: D3, D6, D7, D9, D10, D11, D12, D14, D15; D14 picked the 9/10 option over MockWebServer's 10/10)
 
-REALITY: premise-table finding unverified=1 (Navigation Compose not in uploaded slides) docs/designs/hiking-trip-planner.md:30
+REALITY: premise-table finding unverified=1 (Navigation Compose not in uploaded slides) docs/designs/hiking-trip-planner.md:30 *(Resolved 5 Dec: the full course folder shows Navigation Compose is taught in week 9, with string routes; type-safe routes are listed there as a later topic.)*
 REALITY: already-done pass no commits on main docs/plan.md:9
 REALITY: surface-check pass geocoding live-checked; forecast params static-checked; Navigation 2.8 type-safe APIs checked against the official page docs/plan.md:811
 REALITY: binding-decisions pass all first design session, CEO and design decisions honored docs/plan.md:9

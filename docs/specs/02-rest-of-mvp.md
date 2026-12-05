@@ -76,7 +76,7 @@ Rule coverage before and after this epic:
 12. **Test seams.** Reported up front under implementation rule 3.
     - Repositories become interfaces with `Room…` and `OpenMeteo…` implementations. Spec 1's fake-repository ViewModel test already needs this.
     - `unitTests.isReturnDefaultValues = true`, so `android.util.Log` in repositories doesn't break JVM tests.
-13. **Landmark map (added 28 Nov, 2.18).** The professor suggested a map of famous hiking spots with their trails. Premise 3 ("no free, reliable trail API exists") is refined, not dropped: OpenStreetMap has the trails, but the live Overpass API was too slow and unreliable on 28 Nov, so the data is captured once and bundled. At runtime, the network is used only for map tiles (OpenFreeMap, no key) and the forecast. Still no device location, no live navigation. MapLibre is outside the course slides, like Navigation Compose: learn it and be ready to explain the `AndroidView` wrapper.
+13. **Landmark map (added 28 Nov, 2.18).** The professor suggested a map of famous hiking spots with their trails. Premise 3 ("no free, reliable trail API exists") is refined, not dropped: OpenStreetMap has the trails, but the live Overpass API was too slow and unreliable on 28 Nov, so the data is captured once and bundled. At runtime, the network is used only for map tiles (OpenFreeMap, no key) and the forecast. Still no device location, no live navigation. MapLibre is outside the course slides (unlike Navigation Compose, taught in week 9): learn it and be ready to explain the `AndroidView` wrapper.
 
 14. **Lebanon only, with Lebanese spellings (added 28 Nov at your request, in 2.3).** The place search sends `countryCode=LB`, so "Faraya" no longer lists Guinea first. Lebanese names are written many ways in Latin letters, so the search runs in this order and stops at the first step that finds something:
     1. **The typed text**, exactly as typed. A name Open-Meteo knows is therefore never rewritten.
@@ -1123,6 +1123,9 @@ Cards:
 
 **Defense notes (likely questions):**
 - **Why decide the card locally?** Rule 18: no wasted calls, and every state can be reproduced.
+- **Navigation was taught with string routes (week 9). Why type-safe routes?** The compiler checks every route and its arguments, so a typo can't break navigation; week 9 lists type-safe routes as the next step. Screens still get callbacks, never the `NavController`, as in week 9.
+- **Why DataStore for °C | °F and Room for hikes?** Week 6: a small setting goes in DataStore, structured data with relations goes in Room. It was first built on SharedPreferences, which the week 6 deck calls legacy, so it was moved (decision 15).
+- **Why "around 18:00" and not exactly 18:00?** Week 10: WorkManager is durable but not an exact clock, and exact alarms need a second permission that a packing nudge can't justify.
 - **Why no separate remote data source as in week 7?** Two GET calls: the Retrofit interface is the data source, and a pass-through class would add nothing. `WeatherRepository` maps and classifies.
 - **Why does the reminder live in TripRepository?** It is the one owner of "a trip changed → the reminder follows" (ENG-R6).
 - **Why a separate MarkDoneViewModel?** Two screens host the sheet, its draft must survive rotation, and Save is all-or-nothing.

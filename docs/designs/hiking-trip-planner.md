@@ -27,7 +27,7 @@ Demo sentence: "I forgot my headlamp at Chouf. When I planned Jabal Moussa, the 
 - Brief scope boundary: no live navigation, no emergency guidance, no location tracking, no safety guarantees. Weather suggestions are advisory and always labelled "Forecast from Open-Meteo. Always check conditions before you go."
 - Grading model (from the course slides): the midterm needs a working demo, a defense of the problem and scope, and an explanation of the state and data flow. Every module's assessment question is "Why does this value live here?" Code the student cannot explain does not count.
 - Course stack only: Compose, ViewModel + StateFlow + sealed UiState, Repository, Room (Entity, DAO with Flow + suspend writes), DataStore for preferences, Retrofit for network, WorkManager + notification channels for background work. No Hilt, no multi-module.
-- Navigation Compose is required by the brief but is not in the uploaded slides. The student learns it independently.
+- Navigation Compose is required by the brief. *(Corrected 5 Dec: it is taught in week 9, with string routes; this was written from an incomplete set of slides.)* The app uses type-safe routes, which the week 9 deck lists as a later topic.
 - Open-Meteo: free for non-commercial use, no API key, forecast horizon 16 days (today through today + 15), includes a geocoding API.
 - Permissions only when justified: INTERNET is a normal permission with no prompt. POST_NOTIFICATIONS (Android 13+) is requested only if the optional reminder is built, and only when the user turns a reminder on.
 - Solo project in a course designed for pairs. The "show each member's contribution" item becomes "show your own commit history".
