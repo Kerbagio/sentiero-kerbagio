@@ -26,6 +26,8 @@
     <string name="how_did_it_go">How did it go?</string>
     <string name="anything_forgot">Anything you forgot?</string>
     <string name="forgot_hint">These go to the top of your next hike\'s list.</string>
+    <string name="add_forgotten_placeholder">+ Add something you forgot</string>
+    <string name="remove_item">Remove %1$s</string>
     <string name="save_to_journal">Save to journal</string>
     <string name="discard_notes_title">Discard your notes?</string>
     <string name="keep_editing">Keep editing</string>

@@ -102,6 +102,24 @@ class RoomTripRepositoryTest {
     }
 
     @Test
+    fun addedRowsAreAppendedInOrderAndFlaggedAddedAfterHike() = runTest {
+        val id = newModerateHike() // positions 0..11
+        val added = listOf(NewItem("a1", "Headlamp", forgotten = true), NewItem("a2", "Gloves", forgotten = false))
+
+        repo.saveJournal(id, JournalDraft("", forgottenIds = emptySet(), added = added), markDone = true)
+
+        val items = db.checklistDao().getItems(id)
+        assertEquals(14, items.size)
+        val (headlamp, gloves) = items.takeLast(2)
+        assertEquals(listOf("Headlamp", "Gloves"), listOf(headlamp.label, gloves.label))
+        assertEquals(listOf(12, 13), listOf(headlamp.position, gloves.position))
+        assertTrue(headlamp.addedAfterHike && gloves.addedAfterHike)
+        assertTrue(headlamp.forgotten)
+        assertFalse(gloves.forgotten)
+        assertFalse(headlamp.isPacked || gloves.isPacked)
+    }
+
+    @Test
     fun aFailingSaveWritesNothing() = runTest {
         val id = newModerateHike()
         val items = db.checklistDao().getItems(id)

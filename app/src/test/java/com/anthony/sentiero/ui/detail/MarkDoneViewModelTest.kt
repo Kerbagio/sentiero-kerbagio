@@ -1,7 +1,8 @@
-// JVM test for MarkDoneViewModel with a fake repository (answer 1, T2, rule 5).
+// JVM test for MarkDoneViewModel with a fake repository (answer 1, T2, rule 5, ENG-R9, ENG-R10).
 // Card: protects=the sheet opens from what was saved, "Discard your notes?" appears only after an
 // edit, and a failed save keeps the draft; fails_when=the sheet opens empty, closing always asks,
-// or a failure loses the typed notes; no_claim=the sheet's look and the dismiss gestures (phone)
+// or a failure loses the typed notes; a typed duplicate adds a copy, or ✕ shows on the list's own
+// items; no_claim=the sheet's look and the dismiss gestures (phone)
 package com.anthony.sentiero.ui.detail
 
 import android.database.sqlite.SQLiteException
@@ -40,6 +41,7 @@ class MarkDoneViewModelTest {
         items = listOf(
             PackingItem("water", "Water (2 L)", isPacked = true),
             PackingItem("hat", "Sun hat", isPacked = false, position = 1, forgotten = true),
+            PackingItem("map", "Paper map", isPacked = false, position = 2, addedAfterHike = true),
         ),
     )
 
@@ -52,7 +54,7 @@ class MarkDoneViewModelTest {
         val ui = vm.ui.value
         assertTrue(ui.loaded)
         assertEquals("Windy.", ui.notes)
-        assertEquals(listOf(false, true), ui.rows.map { it.forgotten })
+        assertEquals(listOf(false, true, false), ui.rows.map { it.forgotten })
     }
 
     @Test
@@ -87,7 +89,48 @@ class MarkDoneViewModelTest {
         assertTrue(ui.saveFailed)
         assertFalse(ui.isSaving)
         assertEquals("Lost the trail after the spring.", ui.notes)
-        assertEquals(listOf(true, true), ui.rows.map { it.forgotten })
+        assertEquals(listOf(true, true, false), ui.rows.map { it.forgotten })
         assertTrue(ui.hasChanges)
+    }
+
+    @Test
+    fun aDuplicateLabelFlagsTheExistingRowInsteadOfAddingACopy() = runTest(dispatcher) {
+        val vm = MarkDoneViewModel("hike", repo())
+        vm.start()
+        advanceUntilIdle()
+
+        vm.onAddTextChange(" water (2 l) ")
+        vm.onAddForgotten()
+
+        val ui = vm.ui.value
+        assertEquals(3, ui.rows.size) // no copy
+        assertTrue(ui.rows.first { it.id == "water" }.forgotten)
+        assertEquals("", ui.addText)
+    }
+
+    @Test
+    fun crossShowsOnlyOnNewOrAddedAfterHikeRows() = runTest(dispatcher) {
+        val repo = repo()
+        val vm = MarkDoneViewModel("hike", repo)
+        vm.start()
+        advanceUntilIdle()
+
+        vm.onAddTextChange("Headlamp")
+        vm.onAddForgotten()
+        assertEquals(listOf(false, false, true, true), vm.ui.value.rows.map { it.removable })
+        val headlamp = vm.ui.value.rows.last()
+        assertTrue(headlamp.isNew && headlamp.forgotten)
+
+        vm.onRemoveRow("water") // the list's own item: no ✕, so nothing happens
+        vm.onRemoveRow(headlamp.id) // new row: leaves the draft, nothing to delete
+        vm.onRemoveRow("map") // added after an earlier hike: deleted on Save
+        assertEquals(listOf("water", "hat"), vm.ui.value.rows.map { it.id })
+        assertTrue(vm.ui.value.hasChanges)
+
+        vm.save(markDone = true)
+        advanceUntilIdle()
+        val draft = repo.savedJournals.single().first
+        assertEquals(setOf("map"), draft.removedIds)
+        assertTrue(draft.added.isEmpty())
     }
 }

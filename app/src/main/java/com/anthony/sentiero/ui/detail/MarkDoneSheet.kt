@@ -14,12 +14,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -38,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -123,31 +130,39 @@ private fun MarkDoneSheet(viewModel: MarkDoneViewModel, onClose: () -> Unit, onS
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            if (ui.rows.isNotEmpty()) { // with zero items the section waits for 2.10
-                Column {
-                    Text(stringResource(R.string.anything_forgot), style = MaterialTheme.typography.titleSmall)
-                    Text(
-                        stringResource(R.string.forgot_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+            // Always shown: with zero items it is the header, the helper and the add field (2.10).
+            Column {
+                Text(stringResource(R.string.anything_forgot), style = MaterialTheme.typography.titleSmall)
+                Text(
+                    stringResource(R.string.forgot_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Column {
+                ui.rows.forEach { row ->
+                    ForgotRow(
+                        row = row,
+                        onToggle = { viewModel.onToggleForgot(row.id) },
+                        onRemove = { viewModel.onRemoveRow(row.id) },
                     )
                 }
-                Column {
-                    ui.rows.forEach { row ->
-                        // Checkbox = "I forgot this"; the whole row is one toggle for touch and TalkBack.
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .toggleable(value = row.forgotten, role = Role.Checkbox) { viewModel.onToggleForgot(row.id) },
-                        ) {
-                            Checkbox(checked = row.forgotten, onCheckedChange = null)
-                            Text(row.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 16.dp))
-                        }
-                    }
-                }
             }
+            OutlinedTextField(
+                value = ui.addText,
+                onValueChange = viewModel::onAddTextChange,
+                placeholder = { Text(stringResource(R.string.add_forgotten_placeholder)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { viewModel.onAddForgotten() }),
+                shape = MaterialTheme.shapes.small,
+                supportingText = if (ui.addText.length >= HikeDetailViewModel.SHOW_COUNTER_FROM) {
+                    { Text(stringResource(R.string.char_counter, ui.addText.length, HikeDetailViewModel.MAX_ITEM_LABEL)) }
+                } else {
+                    null
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
 
             if (ui.saveFailed) {
                 Text(stringResource(R.string.save_failed), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
@@ -185,5 +200,34 @@ private fun MarkDoneSheet(viewModel: MarkDoneViewModel, onClose: () -> Unit, onS
                 TextButton(onClick = { askDiscard = false }) { Text(stringResource(R.string.keep_editing)) }
             },
         )
+    }
+}
+
+/**
+ * One sheet row. Checkbox = "I forgot this"; the label part is one toggle for touch and TalkBack.
+ * Rows the user added (new, or added after an earlier hike) also get ✕ ("Remove <label>").
+ */
+@Composable
+private fun ForgotRow(row: SheetRow, onToggle: () -> Unit, onRemove: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = 48.dp)
+                .toggleable(value = row.forgotten, role = Role.Checkbox) { onToggle() },
+        ) {
+            Checkbox(checked = row.forgotten, onCheckedChange = null)
+            Text(row.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 16.dp))
+        }
+        if (row.removable) {
+            IconButton(onClick = onRemove) {
+                Icon(
+                    Icons.Filled.Close,
+                    contentDescription = stringResource(R.string.remove_item, row.label),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 }
