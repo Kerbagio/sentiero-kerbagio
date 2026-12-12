@@ -25,6 +25,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.anthony.sentiero.domain.Landmark
 import com.anthony.sentiero.domain.LatLon
+import com.anthony.sentiero.domain.Trail
 import com.anthony.sentiero.domain.haversineKm
 import com.anthony.sentiero.ui.theme.LightColors
 import kotlinx.coroutines.delay
@@ -66,15 +67,14 @@ import org.maplibre.geojson.Point
 private const val STYLE_URL = "https://tiles.openfreemap.org/styles/liberty" // free, no key
 private const val LOAD_TIMEOUT_MS = 10_000L // the same as the forecast's requests
 private const val SPOTS = "spots"   // each name is used for a source and the layer that draws it
-private const val TRAILS = "trails"
-private const val SELECTED_TRAIL = "selected-trail"
+private const val TRAIL = "trail"
 private const val TERRAIN = "terrain"
 
 @Composable
 fun MapLibreView(
     landmarks: List<Landmark>,
     selected: Landmark?,
-    selectedTrailId: Long?,
+    selectedTrail: Trail?,
     onSpotClick: (String) -> Unit,
     onLoaded: () -> Unit,
     onFailed: () -> Unit,
@@ -93,6 +93,7 @@ fun MapLibreView(
     }
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
+    var cameraPlaced by remember { mutableStateOf(false) }
 
     ForwardLifecycle(mapView)
 
@@ -127,7 +128,7 @@ fun MapLibreView(
         if (style == null) currentOnFailed()
     }
 
-    // Markers. The first camera position shows every spot.
+    // The markers.
     LaunchedEffect(style, landmarks) {
         if (landmarks.isEmpty()) return@LaunchedEffect
         style?.getSourceAs<GeoJsonSource>(SPOTS)?.setGeoJson(
@@ -135,19 +136,21 @@ fun MapLibreView(
                 Feature.fromGeometry(Point.fromLngLat(spot.longitude, spot.latitude)).apply { addStringProperty("id", spot.id) }
             })
         )
-        map?.moveCamera(fit(landmarks.map { LatLon(it.latitude, it.longitude) }, with(density) { 40.dp.roundToPx() }))
     }
 
-    // The selected spot's marker and trails, and the selected trail on top.
-    LaunchedEffect(style, selected, selectedTrailId) {
+    // The selected spot and its one trail, with the camera on both; with nothing selected, every spot.
+    // It runs only when the selection changes, so it never fights the user's own zooming.
+    LaunchedEffect(style, landmarks, selected, selectedTrail) {
         val s = style ?: return@LaunchedEffect
         highlightSpot(s, selected?.id)
-        val (picked, others) = selected?.trails.orEmpty().partition { it.osmId == selectedTrailId }
-        s.getSourceAs<GeoJsonSource>(TRAILS)?.setGeoJson(lines(others.flatMap { it.segments }))
-        s.getSourceAs<GeoJsonSource>(SELECTED_TRAIL)?.setGeoJson(lines(picked.flatMap { it.segments }))
-        // Show the picked trail, or all of the spot's trails until one is picked.
-        val shown = picked.ifEmpty { others }.flatMap { it.segments.flatten() }
-        if (shown.isNotEmpty()) map?.animateCamera(fit(shown, with(density) { 48.dp.roundToPx() }))
+        val line = selectedTrail?.segments.orEmpty()
+        s.getSourceAs<GeoJsonSource>(TRAIL)?.setGeoJson(lines(line))
+        val shown = line.flatten() + (selected?.let { listOf(it) } ?: landmarks).map { LatLon(it.latitude, it.longitude) }
+        if (shown.isEmpty()) return@LaunchedEffect
+        val camera = fit(shown, with(density) { 40.dp.roundToPx() })
+        // A new map starts on the whole world: jump the first time, glide after that.
+        if (cameraPlaced) map?.animateCamera(camera) else map?.moveCamera(camera)
+        cameraPlaced = true
     }
 
     AndroidView(factory = { mapView }, modifier = modifier)
@@ -181,7 +184,6 @@ private fun ForwardLifecycle(mapView: MapView) {
 // The map stays light in the dark theme too, so it always uses the light colors (DESIGN.md).
 private val primary = LightColors.primary.toArgb()
 private val primaryContainer = LightColors.primaryContainer.toArgb()
-private val outline = LightColors.outline.toArgb()
 
 /**
  * Shades valleys and ridges from free elevation tiles (AWS Open Data, no key). It goes under the
@@ -204,14 +206,11 @@ private fun addHillShading(style: Style) {
     if (firstRoad != null) style.addLayerBelow(shading, firstRoad.id) else style.addLayer(shading)
 }
 
-/** Empty sources and the layers that draw them, bottom to top: other trails, selected trail, markers. */
+/** Empty sources and the layers that draw them, bottom to top: the trail, then the markers. */
 private fun addLayers(style: Style) {
-    listOf(TRAILS, SELECTED_TRAIL, SPOTS).forEach { style.addSource(GeoJsonSource(it)) }
+    listOf(TRAIL, SPOTS).forEach { style.addSource(GeoJsonSource(it)) }
     style.addLayer(
-        LineLayer(TRAILS, TRAILS).withProperties(lineColor(outline), lineWidth(2f)),
-    )
-    style.addLayer(
-        LineLayer(SELECTED_TRAIL, SELECTED_TRAIL).withProperties(
+        LineLayer(TRAIL, TRAIL).withProperties(
             lineColor(primary), lineWidth(4f), lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND),
         ),
     )

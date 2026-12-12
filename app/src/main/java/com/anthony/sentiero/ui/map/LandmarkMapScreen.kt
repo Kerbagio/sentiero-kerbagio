@@ -1,8 +1,9 @@
 // UI layer (screen): the Map tab. The map is on top and the same spots are rows below it, so every
-// spot also works offline and with TalkBack. A spot opens a sheet with its trails and
-// "Plan a hike here". It draws LandmarkMapViewModel's state and passes taps back to it.
+// spot also works offline and with TalkBack. Opening a spot swaps the rows for its trails and
+// "Plan a hike here"; the map above stays free to zoom and drag, which a modal sheet would block.
 package com.anthony.sentiero.ui.map
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,25 +15,28 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -45,6 +49,7 @@ import com.anthony.sentiero.domain.Landmark
 import com.anthony.sentiero.domain.Trail
 import com.anthony.sentiero.domain.trailLengthKm
 import com.anthony.sentiero.domain.trailTitle
+import com.anthony.sentiero.domain.walkingMinutes
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -55,6 +60,10 @@ fun LandmarkMapScreen(
     bottomBar: @Composable () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val listState = rememberLazyListState() // kept here, so closing a spot returns to the same row
+
+    // Back closes the spot first, then leaves the tab.
+    BackHandler(enabled = state.selected != null, onBack = viewModel::dismiss)
 
     Scaffold(
         topBar = {
@@ -75,35 +84,40 @@ fun LandmarkMapScreen(
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             MapArea(state, viewModel, modifier = Modifier.fillMaxWidth().weight(0.55f))
-            LazyColumn(modifier = Modifier.fillMaxWidth().weight(0.45f)) {
-                item {
-                    Text(
-                        stringResource(R.string.map_heading),
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier
-                            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)
-                            .semantics { heading() },
-                    )
-                }
-                items(state.landmarks, key = { it.id }) { spot ->
-                    SpotRow(spot, onClick = { viewModel.select(spot.id) })
-                    HorizontalDivider()
-                }
+            val below = Modifier.fillMaxWidth().weight(0.45f)
+            val spot = state.selected
+            if (spot == null) {
+                SpotList(state.landmarks, listState, onClick = viewModel::select, modifier = below)
+            } else {
+                SpotPanel(
+                    spot = spot,
+                    selectedTrail = state.selectedTrail,
+                    onTrailClick = viewModel::selectTrail,
+                    onPlanHike = { onPlanHike(spot.id) },
+                    onClose = viewModel::dismiss,
+                    modifier = below,
+                )
             }
         }
     }
+}
 
-    state.selected?.let { spot ->
-        SpotSheet(
-            spot = spot,
-            selectedTrailId = state.selectedTrailId,
-            onTrailClick = viewModel::selectTrail,
-            onPlanHike = {
-                viewModel.dismiss() // so Back from the form shows the map, not this sheet again
-                onPlanHike(spot.id)
-            },
-            onDismiss = viewModel::dismiss,
-        )
+@Composable
+private fun SpotList(landmarks: List<Landmark>, listState: LazyListState, onClick: (String) -> Unit, modifier: Modifier) {
+    LazyColumn(state = listState, modifier = modifier) {
+        item {
+            Text(
+                stringResource(R.string.map_heading),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier
+                    .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)
+                    .semantics { heading() },
+            )
+        }
+        items(landmarks, key = { it.id }) { spot ->
+            SpotRow(spot, onClick = { onClick(spot.id) })
+            HorizontalDivider()
+        }
     }
 }
 
@@ -120,7 +134,7 @@ private fun MapArea(state: LandmarkMapUiState, viewModel: LandmarkMapViewModel, 
             MapLibreView(
                 landmarks = state.landmarks,
                 selected = state.selected,
-                selectedTrailId = state.selectedTrailId,
+                selectedTrail = state.selectedTrail,
                 onSpotClick = viewModel::select,
                 onLoaded = viewModel::tilesLoaded,
                 onFailed = viewModel::tilesFailed,
@@ -150,63 +164,54 @@ private fun SpotRow(spot: Landmark, onClick: () -> Unit) {
     }
 }
 
-/**
- * One spot's trails. The sheet stays under half the screen and doesn't darken what is behind it,
- * so the trail it draws on the map stays visible; with many trails, the list scrolls on its own.
- */
-@OptIn(ExperimentalMaterial3Api::class)
+/** One spot's trails, nearest first. The list scrolls on its own, so the button is always visible. */
 @Composable
-private fun SpotSheet(
+private fun SpotPanel(
     spot: Landmark,
-    selectedTrailId: Long?,
+    selectedTrail: Trail?,
     onTrailClick: (Long) -> Unit,
     onPlanHike: () -> Unit,
-    onDismiss: () -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier,
 ) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow, // DESIGN.md bottom-sheet
-        scrimColor = Color.Transparent,
-    ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier
-                .heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.45f).dp)
-                .padding(bottom = 16.dp),
-        ) {
+    Column(modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 16.dp, end = 4.dp)) {
             Text(
                 spot.name,
                 style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(horizontal = 16.dp).semantics { heading() },
+                modifier = Modifier.weight(1f).semantics { heading() },
             )
-            LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
-                items(spot.trails, key = { it.osmId }) { trail ->
-                    TrailRow(trail, selected = trail.osmId == selectedTrailId, onClick = { onTrailClick(trail.osmId) })
-                    HorizontalDivider()
-                }
+            IconButton(onClick = onClose) {
+                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close_spot))
             }
-            Button(
-                onClick = onPlanHike,
-                shape = MaterialTheme.shapes.medium,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            ) { Text(stringResource(R.string.plan_a_hike_here)) }
-            Text(
-                stringResource(R.string.trail_attribution),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
         }
+        LazyColumn(modifier = Modifier.weight(1f)) {
+            items(spot.trails, key = { it.osmId }) { trail ->
+                TrailRow(trail, selected = trail == selectedTrail, onClick = { onTrailClick(trail.osmId) })
+                HorizontalDivider()
+            }
+            item {
+                Text(
+                    stringResource(R.string.trail_time_note) + " " + stringResource(R.string.trail_attribution),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
+        }
+        Button(
+            onClick = onPlanHike,
+            shape = MaterialTheme.shapes.medium,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        ) { Text(stringResource(R.string.plan_a_hike_here)) }
     }
 }
 
 @Composable
 private fun TrailRow(trail: Trail, selected: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    Column(
+        verticalArrangement = Arrangement.Center,
         modifier = Modifier
             .fillMaxWidth()
             .background(if (selected) colors.secondaryContainer else Color.Transparent) // DESIGN.md: selected state
@@ -214,10 +219,24 @@ private fun TrailRow(trail: Trail, selected: Boolean, onClick: () -> Unit) {
             .heightIn(min = 56.dp)
             .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
-        Text(trailTitle(trail), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        val km = oneDecimal(trailLengthKm(trail))
+        val time = walkingTimeText(walkingMinutes(trail))
+        Text(trailTitle(trail), style = MaterialTheme.typography.bodyLarge)
         Text(
-            stringResource(R.string.trail_km, String.format(Locale.ENGLISH, "%.1f", trailLengthKm(trail))),
-            style = MaterialTheme.typography.bodyLarge,
+            if (trail.kmFromSpot < 1) stringResource(R.string.trail_meta, km, time)
+            else stringResource(R.string.trail_meta_away, km, time, oneDecimal(trail.kmFromSpot)),
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.onSurfaceVariant,
         )
     }
 }
+
+/** "3 h", "2 h 30 min" or "30 min"; [minutes] is always a whole number of half hours. */
+@Composable
+private fun walkingTimeText(minutes: Int): String = when {
+    minutes < 60 -> stringResource(R.string.half_hour)
+    minutes % 60 == 0 -> stringResource(R.string.hours, minutes / 60)
+    else -> stringResource(R.string.hours_half, minutes / 60)
+}
+
+private fun oneDecimal(value: Double) = String.format(Locale.ENGLISH, "%.1f", value)

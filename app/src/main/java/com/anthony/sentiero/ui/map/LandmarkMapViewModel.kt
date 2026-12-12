@@ -14,6 +14,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.anthony.sentiero.SentieroApp
 import com.anthony.sentiero.data.LandmarkRepository
 import com.anthony.sentiero.domain.Landmark
+import com.anthony.sentiero.domain.Trail
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -30,8 +31,11 @@ data class LandmarkMapUiState(
     val selectedTrailId: Long? = null,
     val tiles: MapTiles = MapTiles.Loading,
 ) {
-    /** The spot whose sheet is open; null when none is. */
+    /** The spot whose trails are shown; null shows the list of spots. */
     val selected: Landmark? get() = landmarks.find { it.id == selectedId }
+
+    /** The one trail drawn on the map: the picked one, or the spot's nearest until one is picked. */
+    val selectedTrail: Trail? get() = selected?.trails?.let { all -> all.find { it.osmId == selectedTrailId } ?: all.firstOrNull() }
 }
 
 class LandmarkMapViewModel(repo: LandmarkRepository, private val saved: SavedStateHandle) : ViewModel() {

@@ -858,6 +858,12 @@ fun Landmark.toArea(): Area = Area(areaLabel(name, region, "Lebanon"), latitude,
 - Markers: `primary-container` fill with a 2dp white stroke (so they stand out on green forest), 8dp radius; selected = `primary` fill, 10dp radius. The selected trail line is 4dp `primary`; the other trails are 2dp `outline`. **No blaze anywhere**: it stays reserved for memory.
 - Sheet, rows, the error text and the button use the existing tokens. No new colors.
 
+**Changed 12 Dec at your request, after trying it (replaces the matching lines above)**
+- **One trail per spot:** the script keeps the trails that pass within 4 km, nearest first (or only the nearest when none does), and stores `kmFromSpot`. Selecting a spot draws its nearest trail and fits the camera to it; tapping another row draws that one instead. The other trails are no longer drawn.
+- **Walking time:** `walkingMinutes(trail)` = length at 3 km/h, to the nearest half hour. Rows read "8.6 km · about 3 h", plus " · 3.3 km away" from 1 km on. A note says it is one way, without breaks or climbs.
+- **Panel, not a `ModalBottomSheet`:** it replaces the rows below the map, so the map can be zoomed and dragged while a spot is open. ✕ or Back returns to the rows and the whole map.
+- `TrailRulesTest` is now ×4 (walking time).
+
 **Accept**
 1. The Map tab shows the spots as markers on Lebanon and as rows below. Back from Map goes to Upcoming.
 2. Tapping Qadisha's marker or its row opens the sheet with its trails, each with a ref (where it has one) and a length in km. Tapping one draws its line and fits the camera.

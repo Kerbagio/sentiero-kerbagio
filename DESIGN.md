@@ -258,9 +258,9 @@ Squared-off, like signage. Compose `Shapes`: extraSmall = `xs` (tags, checkboxes
 - **Landmark map (2.18):** the map is a tool, not decoration.
   - Map style: OpenFreeMap Liberty (full color, like a real map) in both themes, with 2D hill shading from AWS Terrain Tiles so valleys and ridges read at a glance. The map is the one place in the app where color isn't held back: it describes the land, so it is information, not decoration.
   - Markers: `primary-container` fill with a 2dp white stroke so they stand out on green forest, 8dp radius; the selected marker is `primary` fill at 10dp.
-  - Trails: the selected trail is a 4dp `primary` line; the spot's other trails are 2dp `outline`.
+  - Trails: one at a time, a 4dp `primary` line: the spot's nearest trail, or the one you tap.
   - The map takes the top ~55% of the screen. Below it, the spots are full-width rows with hairlines (name in `title`, region and trail count in `body-small`), so every spot also works offline and with TalkBack.
-  - Tapping a spot opens a bottom sheet styled like the Mark-as-done sheet: trail rows with lengths in tabular figures, one filled primary **Plan a hike here** button, and the attribution in `body-small` `on-surface-variant`.
+  - Tapping a spot swaps the rows for a `surface-container-low` panel (not a modal sheet, which would block zooming the map): the name in `title` with ✕, trail rows with length and walking time in tabular figures, one filled primary **Plan a hike here** button, and the attribution in `body-small` `on-surface-variant`.
   - No blaze on the map: it stays reserved for memory.
 
 ## Do's and Don'ts
@@ -292,3 +292,4 @@ Squared-off, like signage. Compose `Shapes`: extraSmall = `xs` (tags, checkboxes
 | 2026-11-01 | Rows instead of cards; dynamic color off | Calmer, denser lists; color meaning survives on every phone |
 | 2026-11-28 | Landmark map allowed (2.18), third tab "Map" | The professor suggested it; it is the way into planning a hike, so it serves the product. Cedar markers, no blaze |
 | 2026-11-28 | Map in full color (Liberty) with hill shading | You asked for a real-looking map with terrain; both are free with no key. White marker strokes keep the markers visible |
+| 2026-12-12 | Map spot details in a panel, one trail drawn at a time | You asked to zoom while a spot is open and to see one trail per spot, with its walking time |

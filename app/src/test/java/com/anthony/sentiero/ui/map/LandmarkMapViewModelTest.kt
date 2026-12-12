@@ -1,5 +1,5 @@
 // JVM test for LandmarkMapViewModel with a fake list of spots (decision 13).
-// Card: protects=selecting a spot and a trail, closing the sheet, and keeping the selection after
+// Card: protects=selecting a spot and a trail, closing the spot, and keeping the selection after
 // the ViewModel is rebuilt; fails_when=dismiss leaves a trail drawn, a new spot keeps the old
 // spot's trail, or the selection isn't in SavedStateHandle; no_claim=what MapLibre draws (phone)
 package com.anthony.sentiero.ui.map
@@ -34,21 +34,24 @@ class LandmarkMapViewModelTest {
     fun selectingASpotThenATrailAndDismissClearsBoth() = runTest(dispatcher) {
         val viewModel = LandmarkMapViewModel(FakeLandmarkRepository(), SavedStateHandle())
         viewModel.select("qadisha-valley")
+        advanceUntilIdle()
+        assertEquals(5L, viewModel.uiState.value.selectedTrail?.osmId) // nothing picked yet: the nearest
+
         viewModel.selectTrail(6)
         advanceUntilIdle()
         assertEquals("Qadisha Valley", viewModel.uiState.value.selected?.name)
-        assertEquals(6L, viewModel.uiState.value.selectedTrailId)
+        assertEquals(6L, viewModel.uiState.value.selectedTrail?.osmId)
 
         viewModel.select("chouf-cedars") // another spot: the old trail goes away
         advanceUntilIdle()
         assertEquals("Chouf Cedars", viewModel.uiState.value.selected?.name)
-        assertNull(viewModel.uiState.value.selectedTrailId)
+        assertEquals(17L, viewModel.uiState.value.selectedTrail?.osmId)
 
         viewModel.selectTrail(17)
         viewModel.dismiss()
         advanceUntilIdle()
         assertNull(viewModel.uiState.value.selected)
-        assertNull(viewModel.uiState.value.selectedTrailId)
+        assertNull(viewModel.uiState.value.selectedTrail)
     }
 
     @Test
