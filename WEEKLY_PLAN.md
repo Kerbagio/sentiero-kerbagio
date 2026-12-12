@@ -17,6 +17,13 @@ The professor suggested a map of famous hiking spots with their trails. You chos
 - **The total is now ~83 h. Weeks 6 and 7 are ~24-25 h each**, above the 18 h/week you planned. If week 6 ends more than 3 h behind, re-plan (see the bottom of this file). The drop order is unchanged: the reminder (2.16) first.
 - Trail data is captured once with a script and bundled, because the live Overpass API took 28-46 s per request and then failed on 28 Nov.
 
+## Re-plan, Sat 12 Dec
+P1 and P2 are done, but all of 2.18 (12.5 h) was still open on the last weekend of week 6, with ~25 h already planned for week 7.
+- **The evening-before reminder (2.16, 8 h) is dropped**, first in the plan's drop order. It stays specified in Spec 2 as future work, and the app asks for no notification permission.
+- **2.18 runs Sat 12 - Mon 14 Dec:** trail data and rules first, then the rows, sheet, tab and prefill, and the MapLibre view last (the rest works without it).
+- **Tue 15 - Thu 17 Dec:** 2.12-2.15 (9 h). If they run late, drop them in the plan's order: 2.15 Completed search first.
+- Unchanged: nothing new after Thu 17 Dec. Fri 18 - Sun 20 Dec is for 2.17 and the rehearsal.
+
 ## Original assumptions (1 Nov, kept for history)
 - **10 hours a week.** You didn't say how many hours you have, so this is the default. The budget check below shows what it buys.
 - **5 weeks, Mon 2 Nov – Sun 6 Dec,** instead of the default 4, because the design doc assumes the final around Sun 6 Dec. When the real date is announced, I re-plan.
@@ -164,26 +171,26 @@ No planned work was done this week. 2.1 had already been built on 14 Nov; 2.2-2.
 **Fallback:** P2 comes first. Capture the trail data early in the week: if Overpass is down for a whole day, try the mirror the next day. The rows and the sheet work without the map view, so if the map view fights you, demo the rows + sheet + Plan a hike here first and finish the map view on Monday of week 7.
 
 ## Week 7 — Mon 14 – Sun 20 Dec · Polish, release, rehearse (final ~Sun 20 Dec)
-**Planned: ~25 h** (was ~18 h; 2.12-2.14 moved here from week 6)
+**Planned: ~17 h, plus what is left of 2.18** (was ~25 h; 2.16 dropped on 12 Dec)
 - [ ] 2.12 Move back to Upcoming (P3) (1 h)
 - [ ] 2.13 Edit journal (P3) (2 h)
 - [ ] 2.14 Edit hike (P3) (4 h)
 - [ ] 2.15 Completed search (P3) (2 h)
-- [ ] 2.16 Evening-before reminder: WorkManager, notification channel, POST_NOTIFICATIONS asked only when turned on (P3) (8 h)
+- ~~2.16 Evening-before reminder (P3) (8 h)~~ Dropped Sat 12 Dec (see the re-plan above)
 - [ ] 2.17 Accessibility: 10-minute TalkBack pass, 200% font, 48dp targets (1 h)
 - [ ] 2.17 Rotation at the 3 points, the 3 log tags, greps for catch-alls and the word "trip" (1 h)
-- [ ] 2.17 Update the README (every feature, the API, tests, scope) and a permissions review: INTERNET, plus POST_NOTIFICATIONS if 2.16 shipped (1 h)
+- [ ] 2.17 Update the README (every feature, the API, tests, scope) and a permissions review: INTERNET only (1 h)
 - [ ] 2.17 Tag `final-demo`, attach the APK to a GitHub release (0.5 h)
 - [ ] 2.17 Final-deck check: 4–6 slides covering the brief's 5 points (1.5 h)
 - [ ] Rehearse the final demo twice, timed, with Spec 2's states-on-demand recipes and defense notes (1.5 h)
 - [ ] *(optional)* Draw the architecture and one data flow for the defense (0.5 h)
 - [ ] *(optional)* Write a short report, only if the course asks for one (1 h)
 
-**Done when:** every child 2.1-2.18 is ticked, the README covers the whole app, `final-demo` is tagged with its APK, and the demo has been rehearsed twice.
+**Done when:** every child 2.1-2.18 except the dropped 2.16 is ticked, the README covers the whole app, `final-demo` is tagged with its APK, and the demo has been rehearsed twice.
 
-**Top risk:** the reminder is the most expensive item with the most platform risk (permission, WorkManager, Doze), and it lands in the last week.
+**Top risk:** the map view (MapLibre) spills past Monday and squeezes 2.12-2.15.
 
-**Fallback:** if 2.16 isn't working by **Thu 17 Dec**, drop it (the plan's drop order: reminder first) and spend Friday-Saturday on 2.17 and the rehearsal. Never cut the README update or the rehearsal.
+**Fallback:** whatever of 2.12-2.15 isn't working by **Thu 17 Dec** is dropped (2.15 first), and Friday-Sunday goes to 2.17 and the rehearsal. Never cut the README update or the rehearsal.
 
 ## Re-plan when
 - The final date changes.
