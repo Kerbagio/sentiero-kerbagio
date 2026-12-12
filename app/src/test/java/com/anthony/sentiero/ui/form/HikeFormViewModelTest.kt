@@ -1,7 +1,7 @@
 // JVM test for HikeFormViewModel's Save with fake repositories instead of Room and the network.
 // Card: protects=typed-but-unpicked area text never becomes an area, and a picked area is saved
 // (DR-2D, rule 17); "Last hike" is preselected when a completed hike exists and Save copies it
-// (CEO-6, rule 3); a spot from the map fills in the name and area (2.18); fails_when=the typed text is saved as an area, the picked area is lost, the
+// (CEO-6, rule 3); a trail from the map fills in the name, difficulty and area (2.18); fails_when=the typed text is saved as an area, the picked area is lost, the
 // basics chip stays selected, or Save ignores the selected chip;
 // no_claim=Room writes the three columns (instrumented tests cover the database)
 package com.anthony.sentiero.ui.form
@@ -13,7 +13,7 @@ import com.anthony.sentiero.domain.ListSource
 import com.anthony.sentiero.domain.Difficulty
 import com.anthony.sentiero.domain.Place
 import com.anthony.sentiero.domain.PlaceSearchResult
-import com.anthony.sentiero.fakes.FakeLandmarkRepository
+import com.anthony.sentiero.fakes.FakeTrailRepository
 import com.anthony.sentiero.fakes.FakeTripRepository
 import com.anthony.sentiero.fakes.FakeWeatherRepository
 import kotlinx.coroutines.Dispatchers
@@ -54,7 +54,7 @@ class HikeFormViewModelTest {
         val weather = FakeWeatherRepository(search = { PlaceSearchResult.Found(listOf(bsharri)) })
 
         // Typed, even searched, but never picked: saves with no area.
-        val unpicked = HikeFormViewModel(repo, weather, FakeLandmarkRepository())
+        val unpicked = HikeFormViewModel(repo, weather, FakeTrailRepository())
         unpicked.fillRequiredFields()
         unpicked.areaSearch.onTextChange("Bsharri")
         unpicked.areaSearch.submit()
@@ -63,7 +63,7 @@ class HikeFormViewModelTest {
         advanceUntilIdle()
 
         // Picked: saves the place's area.
-        val picked = HikeFormViewModel(repo, weather, FakeLandmarkRepository())
+        val picked = HikeFormViewModel(repo, weather, FakeTrailRepository())
         picked.fillRequiredFields()
         picked.areaSearch.pick(bsharri)
         picked.save {}
@@ -77,7 +77,7 @@ class HikeFormViewModelTest {
         val chouf = Hike("chouf", "Chouf Cedars Loop", LocalDate.of(2026, 11, 22), Difficulty.EASY)
         val repo = FakeTripRepository()
         repo.completed.value = listOf(CompletedSummary(chouf, totalCount = 10, forgottenCount = 1, firstForgotten = "Sun hat"))
-        val viewModel = HikeFormViewModel(repo, FakeWeatherRepository(), FakeLandmarkRepository())
+        val viewModel = HikeFormViewModel(repo, FakeWeatherRepository(), FakeTrailRepository())
         advanceUntilIdle()
 
         assertEquals(LastHikeOption("chouf", "Chouf Cedars Loop", 10), viewModel.uiState.value.lastHike)
@@ -93,14 +93,15 @@ class HikeFormViewModelTest {
     }
 
     @Test
-    fun aLandmarkIdFillsInTheNameAndAreaAndAnUnknownIdStaysBlank() = runTest(dispatcher) {
+    fun aTrailIdFillsInTheFormAndAnUnknownIdStaysBlank() = runTest(dispatcher) {
         val repo = FakeTripRepository()
-        val fromMap = HikeFormViewModel(repo, FakeWeatherRepository(), FakeLandmarkRepository(), landmarkId = "qadisha-valley")
-        val unknown = HikeFormViewModel(repo, FakeWeatherRepository(), FakeLandmarkRepository(), landmarkId = "nowhere")
+        val fromMap = HikeFormViewModel(repo, FakeWeatherRepository(), FakeTrailRepository(), trailId = "6")
+        val unknown = HikeFormViewModel(repo, FakeWeatherRepository(), FakeTrailRepository(), trailId = "nowhere")
         advanceUntilIdle()
 
-        assertEquals("Qadisha Valley", fromMap.uiState.value.routeName)
-        assertEquals(Area("Qadisha Valley, North Lebanon", 34.28182, 35.95475), fromMap.areaSearch.pickedArea)
+        assertEquals("Ehden to Qannoubine", fromMap.uiState.value.routeName)
+        assertEquals(Difficulty.MODERATE, fromMap.uiState.value.difficulty)
+        assertEquals(Area("Ehden, North Lebanon", 34.29, 35.96), fromMap.areaSearch.pickedArea)
         assertEquals(null, fromMap.uiState.value.date) // still the user's to pick
         assertEquals("", unknown.uiState.value.routeName)
         assertEquals(null, unknown.areaSearch.pickedArea)

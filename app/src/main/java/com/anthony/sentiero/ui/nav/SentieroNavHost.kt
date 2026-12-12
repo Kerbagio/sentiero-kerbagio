@@ -17,8 +17,8 @@ import com.anthony.sentiero.ui.detail.HikeDetailScreen
 import com.anthony.sentiero.ui.detail.HikeDetailViewModel
 import com.anthony.sentiero.ui.form.HikeFormScreen
 import com.anthony.sentiero.ui.form.HikeFormViewModel
-import com.anthony.sentiero.ui.map.LandmarkMapScreen
-import com.anthony.sentiero.ui.map.LandmarkMapViewModel
+import com.anthony.sentiero.ui.map.TrailMapScreen
+import com.anthony.sentiero.ui.map.TrailMapViewModel
 import com.anthony.sentiero.ui.upcoming.UpcomingScreen
 import com.anthony.sentiero.ui.upcoming.UpcomingViewModel
 
@@ -35,10 +35,10 @@ fun SentieroNavHost() {
                 bottomBar = { SentieroBottomBar(navController) },
             )
         }
-        composable<Landmarks> {
-            LandmarkMapScreen(
-                viewModel = viewModel(factory = LandmarkMapViewModel.Factory),
-                onPlanHike = { landmarkId -> navController.navigate(HikeForm(landmarkId = landmarkId)) },
+        composable<TrailMap> {
+            TrailMapScreen(
+                viewModel = viewModel(factory = TrailMapViewModel.Factory),
+                onPlanHike = { trailId -> navController.navigate(HikeForm(trailId = trailId)) },
                 bottomBar = { SentieroBottomBar(navController) },
             )
         }
@@ -52,7 +52,7 @@ fun SentieroNavHost() {
         }
         composable<HikeForm> { entry ->
             HikeFormScreen(
-                viewModel = viewModel(factory = HikeFormViewModel.factory(entry.toRoute<HikeForm>().landmarkId)),
+                viewModel = viewModel(factory = HikeFormViewModel.factory(entry.toRoute<HikeForm>().trailId)),
                 onBack = { navController.navigateUp() },
                 // Open the new hike and remove the form, so Back goes to Upcoming (or the Map tab).
                 onSaved = { saved ->

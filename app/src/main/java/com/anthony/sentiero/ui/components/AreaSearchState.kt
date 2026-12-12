@@ -82,7 +82,7 @@ class AreaSearchState(
 
     fun pick(place: Place) = pick(place.toArea())
 
-    /** An area that didn't come from a search: the map's "Plan a hike here" (2.18). */
+    /** An area that didn't come from a search: the map's "Plan this hike" (2.18). */
     fun pick(area: Area) {
         job?.cancel()
         _ui.value = AreaFieldUi.Picked(area)

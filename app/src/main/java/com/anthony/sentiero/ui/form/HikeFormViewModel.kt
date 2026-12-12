@@ -1,7 +1,7 @@
 // UI layer (state holder): keeps what the user typed in the New hike form. Because it
 // lives in a ViewModel, the name, date, difficulty and area search survive rotation. It decides
 // when Save is allowed and asks the repository to create the hike, from the template or from
-// the last completed hike's list (2.9, rule 3). Opened from the map, it starts with the spot filled in (2.18).
+// the last completed hike's list (2.9, rule 3). Opened from the map, it starts with that trail filled in (2.18).
 package com.anthony.sentiero.ui.form
 
 import android.database.sqlite.SQLiteException
@@ -12,12 +12,14 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.anthony.sentiero.SentieroApp
-import com.anthony.sentiero.data.LandmarkRepository
+import com.anthony.sentiero.data.TrailRepository
 import com.anthony.sentiero.data.TripRepository
 import com.anthony.sentiero.data.WeatherRepository
 import com.anthony.sentiero.domain.Difficulty
 import com.anthony.sentiero.domain.ListSource
 import com.anthony.sentiero.domain.toArea
+import com.anthony.sentiero.domain.toDifficulty
+import com.anthony.sentiero.domain.trailGrade
 import com.anthony.sentiero.ui.components.AreaSearchState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -53,8 +55,8 @@ data class HikeFormUiState(
 class HikeFormViewModel(
     private val repo: TripRepository,
     weather: WeatherRepository,
-    landmarks: LandmarkRepository,
-    landmarkId: String? = null, // set by the map's "Plan a hike here"
+    trails: TrailRepository,
+    trailId: String? = null, // set by the map's "Plan this hike"
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HikeFormUiState())
@@ -84,10 +86,11 @@ class HikeFormViewModel(
 
     // Below areaSearch on purpose: init blocks run in file order, and this one uses it.
     init {
-        if (landmarkId != null) viewModelScope.launch {
-            landmarks.landmark(landmarkId)?.let { spot -> // an unknown id leaves the form blank
-                onRouteNameChange(spot.name)
-                areaSearch.pick(spot.toArea())
+        if (trailId != null) viewModelScope.launch {
+            trails.trail(trailId)?.let { trail -> // an unknown id leaves the form blank
+                onRouteNameChange(trail.title)
+                onDifficultyPicked(trailGrade(trail).toDifficulty())
+                areaSearch.pick(trail.toArea())
             }
         }
     }
@@ -124,11 +127,11 @@ class HikeFormViewModel(
         const val MAX_ROUTE_NAME = 80
         const val SHOW_COUNTER_FROM = 64 // the counter appears only near the limit (DR-6A)
 
-        fun factory(landmarkId: String?): ViewModelProvider.Factory = viewModelFactory {
+        fun factory(trailId: String?): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as SentieroApp
                 HikeFormViewModel(
-                    app.container.tripRepository, app.container.weatherRepository, app.container.landmarkRepository, landmarkId,
+                    app.container.tripRepository, app.container.weatherRepository, app.container.trailRepository, trailId,
                 )
             }
         }

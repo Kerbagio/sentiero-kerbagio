@@ -5,8 +5,8 @@ package com.anthony.sentiero
 
 import android.content.Context
 import androidx.room.Room
-import com.anthony.sentiero.data.AssetLandmarkRepository
-import com.anthony.sentiero.data.LandmarkRepository
+import com.anthony.sentiero.data.AssetTrailRepository
+import com.anthony.sentiero.data.TrailRepository
 import com.anthony.sentiero.data.OpenMeteoWeatherRepository
 import com.anthony.sentiero.data.RoomTripRepository
 import com.anthony.sentiero.data.DataStoreUnitsPreference
@@ -50,8 +50,8 @@ class AppContainer(context: Context) {
         forecastApi = retrofit("https://api.open-meteo.com/").create(ForecastApi::class.java),
     )
 
-    // The hiking spots on the Map tab, bundled with the app.
-    val landmarkRepository: LandmarkRepository = AssetLandmarkRepository {
-        context.assets.open("landmarks.json").bufferedReader().use { it.readText() }
+    // The hiking trails on the Map tab, bundled with the app.
+    val trailRepository: TrailRepository = AssetTrailRepository {
+        context.assets.open("trails.json").bufferedReader().use { it.readText() }
     }
 }

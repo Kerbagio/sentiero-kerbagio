@@ -34,8 +34,8 @@ fun SentieroBottomBar(navController: NavController) {
             colors = colors,
         )
         NavigationBarItem(
-            selected = destination?.hasRoute<Landmarks>() == true,
-            onClick = { navController.openTab(Landmarks) },
+            selected = destination?.hasRoute<TrailMap>() == true,
+            onClick = { navController.openTab(TrailMap) },
             icon = { Icon(painterResource(R.drawable.ic_map), contentDescription = null) },
             label = { Text(stringResource(R.string.tab_map)) },
             colors = colors,

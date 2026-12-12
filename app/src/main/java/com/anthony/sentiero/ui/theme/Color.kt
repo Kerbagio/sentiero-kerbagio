@@ -5,10 +5,26 @@ package com.anthony.sentiero.ui.theme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import com.anthony.sentiero.domain.TrailGrade
 
 // The blaze is not a Material role: it is the dot inside the "Forgot last time" tag (used later).
 val Blaze = Color(0xFFE8590C)
 val BlazeDark = Color(0xFFFF8A4C)
+
+// Trail grades on the map (DESIGN.md): the usual green, blue, red and black of trail signs. They are
+// always shown with the grade's name, so nobody has to tell the colors apart.
+val TrailEasy = Color(0xFF2E7D32)
+private val TrailModerate = Color(0xFF1565C0)
+private val TrailHard = Color(0xFFC62828)
+private val TrailVeryHard = Color(0xFF212121)
+
+val TrailGrade.color: Color
+    get() = when (this) {
+        TrailGrade.EASY -> TrailEasy
+        TrailGrade.MODERATE -> TrailModerate
+        TrailGrade.HARD -> TrailHard
+        TrailGrade.VERY_HARD -> TrailVeryHard
+    }
 
 val LightColors = lightColorScheme(
     primary = Color(0xFF24473A),

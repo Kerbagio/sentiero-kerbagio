@@ -23,24 +23,31 @@
     <string name="mark_as_done">Mark as done</string>
     <string name="mark_as_done_when_back">when you\'re back</string>
 
-    <!-- Landmark map (2.18) -->
-    <string name="map_heading">Famous hiking spots</string>
-    <!-- "North Lebanon · 4 trails" -->
-    <plurals name="map_spot_meta">
-        <item quantity="one">%1$s · %2$d trail</item>
-        <item quantity="other">%1$s · %2$d trails</item>
-    </plurals>
-    <!-- "8.6 km · about 3 h", and for a trail that doesn't pass at the spot: " · 3.3 km away" -->
-    <string name="trail_meta">%1$s km · about %2$s</string>
-    <string name="trail_meta_away">%1$s km · about %2$s · %3$s km away</string>
+    <!-- Trail map (2.18) -->
+    <string name="map_heading">Hiking trails, north to south</string>
+    <string name="grade_easy">Easy</string>
+    <string name="grade_moderate">Moderate</string>
+    <string name="grade_hard">Hard</string>
+    <string name="grade_very_hard">Very hard</string>
+    <!-- "Hard · 8.6 km · about 4 h" -->
+    <string name="trail_meta">%1$s · %2$s · about %3$s</string>
+    <string name="trail_near">Near %1$s</string>
+    <string name="trail_gaps">Dotted line: the exact path is missing from the map data there.</string>
+    <string name="trail_start">Start</string>
+    <string name="trail_finish">Finish</string>
+    <string name="stat_distance">Distance</string>
+    <string name="stat_time">Time</string>
+    <string name="stat_climb">Climb</string>
+    <string name="stat_descent">Descent</string>
+    <string name="km">%1$s km</string>
+    <string name="metres">%1$d m</string>
     <string name="hours">%1$d h</string>
-    <string name="hours_half">%1$d h 30 min</string>
+    <string name="hours_half">%1$d h 30</string>
     <string name="half_hour">30 min</string>
-    <string name="close_spot">Back to all spots</string>
-    <string name="plan_a_hike_here">Plan a hike here</string>
+    <string name="plan_this_hike">Plan this hike</string>
+    <string name="close_trail">Back to all trails</string>
     <string name="map_failed">Couldn\'t load the map. The list below still works.</string>
-    <string name="trail_time_note">Times are rough: one way at 3 km/h, without breaks or climbs.</string>
-    <string name="trail_attribution">Trail data © OpenStreetMap contributors. Lines can be out of date: check the route locally before you go.</string>
+    <string name="trail_note">Time, climb and difficulty are estimates, one way and without breaks. Trail data © OpenStreetMap contributors. Lines can be out of date: check the route locally before you go.</string>
 
     <!-- Mark as done (2.6) -->
     <string name="how_did_it_go">How did it go?</string>
