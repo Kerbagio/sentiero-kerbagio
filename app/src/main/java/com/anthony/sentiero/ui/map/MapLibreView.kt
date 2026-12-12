@@ -27,6 +27,7 @@ import com.anthony.sentiero.domain.Landmark
 import com.anthony.sentiero.domain.LatLon
 import com.anthony.sentiero.domain.haversineKm
 import com.anthony.sentiero.ui.theme.LightColors
+import kotlinx.coroutines.delay
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
@@ -63,6 +64,7 @@ import org.maplibre.geojson.MultiLineString
 import org.maplibre.geojson.Point
 
 private const val STYLE_URL = "https://tiles.openfreemap.org/styles/liberty" // free, no key
+private const val LOAD_TIMEOUT_MS = 10_000L // the same as the forecast's requests
 private const val SPOTS = "spots"   // each name is used for a source and the layer that draws it
 private const val TRAILS = "trails"
 private const val SELECTED_TRAIL = "selected-trail"
@@ -95,7 +97,7 @@ fun MapLibreView(
     ForwardLifecycle(mapView)
 
     LaunchedEffect(mapView) {
-        mapView.addOnDidFailLoadingMapListener { currentOnFailed() } // offline, or the server is down
+        mapView.addOnDidFailLoadingMapListener { currentOnFailed() } // the server answered with an error
         mapView.getMapAsync { m ->
             m.uiSettings.isTiltGesturesEnabled = false // a flat map, north up
             m.uiSettings.isRotateGesturesEnabled = false
@@ -116,6 +118,13 @@ fun MapLibreView(
                 currentOnLoaded()
             }
         }
+    }
+
+    // With no network MapLibre reports nothing and waits forever, so stop waiting after 10 s.
+    // A map saved from an earlier visit loads well before that, even offline.
+    LaunchedEffect(mapView) {
+        delay(LOAD_TIMEOUT_MS)
+        if (style == null) currentOnFailed()
     }
 
     // Markers. The first camera position shows every spot.
