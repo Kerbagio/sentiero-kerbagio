@@ -110,9 +110,9 @@ Final architecture (one direction, as in the week 6/8 slides):
  TripRepository (interface) ── RoomTripRepository ── TripDao / ChecklistDao ── Room (sentiero.db v1)
                                    └── ReminderScheduler ── WorkManager ── ReminderWorker ── NotificationManager   (2.16)
  WeatherRepository (interface) ── OpenMeteoWeatherRepository ── GeocodingApi / ForecastApi (Retrofit, one OkHttpClient)
- LandmarkRepository (interface) ── AssetLandmarkRepository ── assets/landmarks.json (OSM data, captured by tools/fetch_trails.py)   (2.18)
- LandmarkMapScreen ── LandmarkMapVM ── MapLibreView (AndroidView) ── OpenFreeMap tiles                                             (2.18)
- Pure Kotlin, JVM-tested: Templates · SuggestionRules · ForecastCardPolicy · ReminderTime · JournalRules · DateLabels · Place · Landmarks
+ TrailRepository (interface) ── AssetTrailRepository ── assets/trails.json (OSM data, captured by tools/fetch_trails.py)            (2.18)
+ TrailMapScreen ── TrailMapVM ── MapLibreView       (AndroidView) ── OpenFreeMap tiles                                             (2.18)
+ Pure Kotlin, JVM-tested: Templates · SuggestionRules · ForecastCardPolicy · ReminderTime · JournalRules · DateLabels · Place · Trails
 ```
 
 ### Shared contracts
@@ -301,8 +301,8 @@ fun shortDate(date: LocalDate, today: LocalDate): String =
 ```kotlin
 @Serializable object Upcoming
 @Serializable object Completed                                                       // 2.5
-@Serializable object Landmarks                                                       // 2.18, tab label "Map"
-@Serializable data class HikeForm(val editId: String? = null, val landmarkId: String? = null) // editId from 2.14, landmarkId from 2.18
+@Serializable object TrailMap                                                        // 2.18, tab label "Map"
+@Serializable data class HikeForm(val editId: String? = null, val trailId: String? = null) // editId from 2.14, trailId from 2.18
 @Serializable data class HikeDetail(val id: String, val fromLastHike: Boolean = false, val fellBackToBasics: Boolean = false) // flags: 2.9
 
 fun NavController.openTab(tab: Any) = navigate(tab) { popUpTo<Upcoming> { saveState = true }; launchSingleTop = true; restoreState = true }
@@ -317,7 +317,7 @@ fun NavController.openTab(tab: Any) = navigate(tab) { popUpTo<Upcoming> { saveSt
 | Where | Text |
 |---|---|
 | Tabs | Upcoming · Map (2.18) · Completed |
-| Map (2.18) | Famous hiking spots · %1$s · %2$d trails (plurals) · %1$s km · [Plan a hike here] · Couldn't load the map. The list below still works. · [Retry] · Trail data © OpenStreetMap contributors. Lines can be out of date: check the route locally before you go. |
+| Map (2.18) | Marked trails, north to south · Easy / Moderate / Hard / Very hard · %1$s · %2$s · about %3$s · Start · Finish · Distance · Time · Climb · Descent · [Plan this hike] · Couldn't load the map. The list below still works. · [Retry] · Trail data © OpenStreetMap contributors. Lines can be out of date: check the route locally before you go. |
 | Due row (2.5/2.6) | [Mark as done] · on the hike date: [Mark as done] when you're back |
 | Completed empty | No completed hikes yet. When a hike is over, open it and tap Mark as done: your notes and anything you forgot land here. · [Go to Upcoming] |
 | Completed row | No notes · Forgot: %1$s · Forgot: %1$s +%2$d more |
@@ -864,6 +864,15 @@ fun Landmark.toArea(): Area = Area(areaLabel(name, region, "Lebanon"), latitude,
 - **Panel, not a `ModalBottomSheet`:** it replaces the rows below the map, so the map can be zoomed and dragged while a spot is open. ✕ or Back returns to the rows and the whole map.
 - `TrailRulesTest` is now ×4 (walking time).
 
+**Redesigned later on 12 Dec at your request: a proper trail map (replaces everything above that differs)**
+- **The trails come first, not the spots.** All 27 are drawn at once, colored by difficulty, each with a dot at both ends and a hiker halfway. The spots are only names on the map. `Landmark*` files became `Trail*`, `landmarks.json` became `trails.json`, and the route is `TrailMap` with `HikeForm(trailId)`.
+- **Data:** `tools/trails_seed.json` lists the trails by OpenStreetMap id, with a title (the official sections, "Ehden to Qannoubine", or the place for the short ones), and one Overpass request gets them all. Left out on purpose: everything in or near the areas the UK travel advice warned about on 12 Dec 2026 (South, Nabatieh, the borders, and south of Maasser el Chouf), so Lebanon Mountain Trail sections 1 and 20-26 are missing. Section 14 is missing because OpenStreetMap has almost none of it. The script puts each trail's segments in walking order from its northern end, and adds the climb and descent from Open-Meteo heights every 100 m. `Trail(id, ref, title, place, region, climbM, descentM, near, segments)`.
+- **Rules** (`domain/Trails.kt`): `trailGrade` = Shenandoah National Park's formula, √(climb ft × 2 × miles): Easy under 100, Moderate under 150, Hard under 200, else Very hard. `walkingMinutes` = 15 min per km + 10 min per 100 m of climb, to the nearest half hour. `trailMiddle` places the hiker. A gap in the data counts as a straight line and is drawn dotted.
+- **Opening a trail** (hiker, line or row): the others turn pale, Start and Finish badges with names, direction arrows, and a panel with distance, time, climb, descent and **Plan this hike**, which fills in the name, difficulty (Very hard starts from the Hard list) and the area of the village at the start.
+- Still out: elevation profiles, location, live navigation.
+- **Accept now:** (a) all trails show in their colors with both ends and a hiker, and the color key names the colors; (b) tapping a hiker, a line and a row each open that trail with Start and Finish, and the map still zooms and drags; (c) **Plan this hike** opens a filled-in form; (d) 4, 5, 6, 7 and 8 below still hold, with "trail" for "spot".
+- **Tests now:** `TrailRulesTest` ×5, `TrailDataTest` ×4, `TrailMapViewModelTest` ×2, `HikeFormViewModelTest` +1.
+
 **Accept**
 1. The Map tab shows the spots as markers on Lebanon and as rows below. Back from Map goes to Upcoming.
 2. Tapping Qadisha's marker or its row opens the sheet with its trails, each with a ref (where it has one) and a length in km. Tapping one draws its line and fits the camera.
@@ -1176,9 +1185,9 @@ Per-component splits are in each child.
 | `gradle/libs.versions.toml`, `app/build.gradle.kts` | Retrofit + kotlinx converter (2.2), WorkManager (2.16), MapLibre (2.18), `unitTests.isReturnDefaultValues` (2.2) |
 | `app/src/main/AndroidManifest.xml` | INTERNET (2.2), POST_NOTIFICATIONS (2.16) |
 | `.../SentieroApp.kt` | notification channel (2.16), `MapLibre.getInstance` (2.18) |
-| `tools/fetch_trails.py`, `tools/landmarks_seed.json`, `app/src/main/assets/landmarks.json` | trail capture script and bundled OSM data (2.18) |
-| `.../domain/Landmarks.kt`, `.../data/LandmarkRepository.kt`, `AssetLandmarkRepository.kt`, `.../data/local/LandmarkDtos.kt` | 2.18 |
-| `.../ui/map/LandmarkMapScreen.kt`, `LandmarkMapViewModel.kt`, `MapLibreView.kt` | 2.18 |
+| `tools/fetch_trails.py`, `tools/spots_seed.json`, `tools/trails_seed.json`, `app/src/main/assets/trails.json` | trail capture script and bundled OSM data (2.18) |
+| `.../domain/Trails.kt`, `.../data/TrailRepository.kt`, `AssetTrailRepository.kt`, `.../data/local/TrailDtos.kt` | 2.18 |
+| `.../ui/map/TrailMapScreen.kt`, `TrailMapViewModel.kt`, `MapLibreView.kt`, `MapIcons.kt` | 2.18 |
 | `.../AppContainer.kt` | OkHttpClient, Json, 2 Retrofits, `weatherRepository` (2.2); clock into the repository (2.6); scheduler (2.16) |
 | `.../data/TripRepository.kt` | interface (decision 12); `RoomTripRepository.kt` with every write path (2.1-2.16) |
 | `.../data/WeatherRepository.kt`, `OpenMeteoWeatherRepository.kt` | interface + mapping + failure classes (2.2) |
@@ -1187,7 +1196,7 @@ Per-component splits are in each child.
 | `.../domain/Models.kt` | `Area`, extended `Hike` and `PackingItem`, `CompletedSummary`, `ListSource`, `CreateResult`, journal types |
 | `.../domain/Place.kt`, `PlaceAliases.kt`, `ExtraPlaces.kt`, `PlaceSkeleton.kt`, `PlaceData.kt` (decision 14), `ForecastCardPolicy.kt`, `SuggestionRules.kt`, `JournalRules.kt`, `DateLabels.kt`, `ReminderTime.kt` | pure rules |
 | `.../reminder/ReminderScheduler.kt`, `ReminderWorker.kt`, `Notifications.kt` | 2.16 |
-| `.../ui/nav/Routes.kt`, `SentieroNavHost.kt`, `SentieroBottomBar.kt` | `Completed`, route flags, tabs (2.5, 2.9), `Landmarks` + `landmarkId` (2.18) |
+| `.../ui/nav/Routes.kt`, `SentieroNavHost.kt`, `SentieroBottomBar.kt` | `Completed`, route flags, tabs (2.5, 2.9), `TrailMap` + `trailId` (2.18) |
 | `.../ui/components/AreaSearchState.kt`, `AreaSearchField.kt`, `MemoryTag.kt` | 2.3, 2.9 |
 | `.../ui/upcoming/UpcomingScreen.kt`, `UpcomingViewModel.kt` | due rows, sheet host, Undo (2.5, 2.6) |
 | `.../ui/completed/CompletedScreen.kt`, `CompletedViewModel.kt` | 2.5, 2.15 |

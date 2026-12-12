@@ -163,8 +163,9 @@ No planned work was done this week. 2.1 had already been built on 14 Nov; 2.2-2.
 - [x] 2.18 Landmark rows, the trail sheet, the tile error state + LandmarkMapViewModelTest ×2 (2 h)
 - [x] 2.18 Map tab, `HikeForm(landmarkId)` prefill + HikeFormViewModelTest ×1 (1.5 h)
 - [x] 2.18 README (Map tab, MapLibre + OpenFreeMap, OSM data and how to refresh it) + attribution check (0.5 h) *(Accept 1-8 checked on the phone over adb Sat 12 Dec on a throwaway hike, then deleted; found and fixed: the spinner never ended offline; 81/81 JVM tests)*
+- [x] 2.18 Redesign at your request: 27 trails colored by difficulty, hikers, Start and Finish, climb and time *(checked on the phone over adb Sat 12 Dec: taps on hikers, lines and rows, zoom, rotation, Back, prefilled form, dark theme; 83/83 JVM tests)*
 
-**Done when:** the demo sentence works: forgetting the headlamp at Chouf puts it first on the next hike's list. `p2-complete` is tagged. On the Map tab, tapping Qadisha lists its trails, a trail draws its line, and **Plan a hike here** opens a filled-in form whose hike shows the Qadisha forecast.
+**Done when:** the demo sentence works: forgetting the headlamp at Chouf puts it first on the next hike's list. `p2-complete` is tagged. On the Map tab, tapping Ehden to Qannoubine shows it from Start to Finish, and **Plan this hike** opens a filled-in form whose hike shows the Ehden forecast.
 
 **Top risk:** 2.9 touches the form, the template chips and the motion from DESIGN.md at once. MapLibre inside Compose (AndroidView, lifecycle, layers) is new and outside the slides.
 

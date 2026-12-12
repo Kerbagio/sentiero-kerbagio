@@ -179,7 +179,7 @@ components:
 - Upcoming list, trip form, checklist: Operate.
 - Journal entries and notes: Read.
 - Forecast panel: Operate (glanceable numbers).
-- Landmark map (2.18): Read and choose (find a spot, see its trails, plan a hike there).
+- Trail map (2.18): Read and choose (compare the trails, open one, plan it).
 **Reference sites:** none; the direction comes from design knowledge (research declined).
 **Key characteristics:**
 - Condensed, sign-like route names over calm body text.
@@ -255,12 +255,13 @@ Squared-off, like signage. Compose `Shapes`: extraSmall = `xs` (tags, checkboxes
 - **Bottom sheet (Mark as done):** `surface-container-low`, `xl` top corners, drag handle, title in `title`.
 - **Snackbar:** `inverse-surface` with the Undo action in `inverse-primary`.
 - **Navigation bar:** three destinations (Upcoming, Map, Completed), `surface-container`, `secondary-container` indicator. Two until the map (2.18) is built.
-- **Landmark map (2.18):** the map is a tool, not decoration.
-  - Map style: OpenFreeMap Liberty (full color, like a real map) in both themes, with 2D hill shading from AWS Terrain Tiles so valleys and ridges read at a glance. The map is the one place in the app where color isn't held back: it describes the land, so it is information, not decoration.
-  - Markers: `primary-container` fill with a 2dp white stroke so they stand out on green forest, 8dp radius; the selected marker is `primary` fill at 10dp.
-  - Trails: one at a time, a 4dp `primary` line: the spot's nearest trail, or the one you tap.
-  - The map takes the top ~55% of the screen. Below it, the spots are full-width rows with hairlines (name in `title`, region and trail count in `body-small`), so every spot also works offline and with TalkBack.
-  - Tapping a spot swaps the rows for a `surface-container-low` panel (not a modal sheet, which would block zooming the map): the name in `title` with ✕, trail rows with length and walking time in tabular figures, one filled primary **Plan a hike here** button, and the attribution in `body-small` `on-surface-variant`.
+- **Trail map (2.18):** the map is a tool, not decoration.
+  - Map style: OpenFreeMap Liberty (full color, like a real map) in both themes, with 2D hill shading from AWS Terrain Tiles so valleys and ridges read at a glance. The map is the one place in the app where color isn't held back: it describes the land and the trails, so it is information, not decoration. Everything drawn on the map uses the light colors in both themes.
+  - Trail colors are the difficulty, like trail signs: Easy `#2E7D32`, Moderate `#1565C0`, Hard `#C62828`, Very hard `#212121`. They are used only for trails, and the name of the difficulty is always written too (color key on the map, every row, the panel), so color is never the only signal.
+  - Every trail is drawn at once: a line in its color over a white outline (3dp far out, 7dp up close), a small white dot at both ends (it grows as you zoom in), and a hiker badge (white `hiking` icon on the trail's color, white ring) halfway along. Hikers never overlap: where trails are close together, the hidden ones appear as you zoom in. A hole in the map data is a dotted line.
+  - Tapping a hiker, a line or a row opens that trail: the others turn pale, a green Start badge and a dark Finish badge (checkered flag) appear with their names, white arrows on the line show the direction, and the camera fits the trail.
+  - The map takes the top ~58% of the screen. Below it, the trails are full-width rows with hairlines (hiker badge, name in `title`, "Hard · 14.1 km · about 4 h 30" in `body-small`), so every trail also works offline and with TalkBack.
+  - An open trail swaps the rows for a `surface-container-low` panel (not a modal sheet, which would block zooming the map): badge, name in `title`, ✕, four numbers (distance, time, climb, descent), one filled primary **Plan this hike** button that stays visible, and the attribution in `body-small` `on-surface-variant`.
   - No blaze on the map: it stays reserved for memory.
 
 ## Do's and Don'ts
@@ -272,7 +273,7 @@ Squared-off, like signage. Compose `Shapes`: extraSmall = `xs` (tags, checkboxes
 - Do keep `dynamicColor = false`.
 - Don't put trips or checklist items in cards; use rows and hairlines.
 - Don't use green as a "nature" decoration; cedar is ink, not a theme color splash.
-- Don't add photos, maps, mountain illustrations or emoji to fill space. The one exception is the landmark map (2.18), because it is a feature you use, not decoration, and it follows the Landmark map rules above.
+- Don't add photos, maps, mountain illustrations or emoji to fill space. The one exception is the trail map (2.18), because it is a feature you use, not decoration, and it follows the Trail map rules above.
 - Don't use the blaze or orange for warnings or errors.
 - Don't round everything; keep the shape scale.
 
@@ -293,3 +294,4 @@ Squared-off, like signage. Compose `Shapes`: extraSmall = `xs` (tags, checkboxes
 | 2026-11-28 | Landmark map allowed (2.18), third tab "Map" | The professor suggested it; it is the way into planning a hike, so it serves the product. Cedar markers, no blaze |
 | 2026-11-28 | Map in full color (Liberty) with hill shading | You asked for a real-looking map with terrain; both are free with no key. White marker strokes keep the markers visible |
 | 2026-12-12 | Map spot details in a panel, one trail drawn at a time | You asked to zoom while a spot is open and to see one trail per spot, with its walking time |
+| 2026-12-12 | Trail map redesigned: all trails at once, colored by difficulty, hiker in the middle, Start and Finish (replaces markers and one trail per spot) | You asked for a proper hiking map. Green, blue, red and black are the usual trail grades, so the colors need little explaining |
