@@ -225,6 +225,13 @@ private fun TrailPanel(trail: Trail, onPlanHike: () -> Unit, onClose: () -> Unit
                 Stat(R.string.stat_climb, stringResource(R.string.metres, trail.climbM), Modifier.weight(1f))
                 Stat(R.string.stat_descent, stringResource(R.string.metres, trail.descentM), Modifier.weight(1f))
             }
+            if (trail.warning) {
+                Text(
+                    stringResource(R.string.trail_warning),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
             if (trail.near.isNotEmpty()) {
                 Text(stringResource(R.string.trail_near, trail.near.joinToString(", ")), style = MaterialTheme.typography.bodyMedium)
             }

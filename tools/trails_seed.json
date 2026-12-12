@@ -25,5 +25,10 @@
   {"relation": 2848147, "ref": "LMT 17", "title": "Falougha to Ain Zhalta", "place": "Falougha", "region": "Mount Lebanon"},
   {"ways": [1138182482, 1138182480, 1138182479, 211439265], "title": "Ain Zhalta Cedar Forest", "place": "Ain Zhalta", "region": "Mount Lebanon"},
   {"relation": 2835340, "ref": "LMT 18", "title": "Ain Zhalta to Barouk", "place": "Ain Zhalta", "region": "Mount Lebanon"},
-  {"relation": 2837421, "ref": "LMT 19", "title": "Barouk to Maasser", "place": "Barouk", "region": "Mount Lebanon"}
+  {"relation": 2837421, "ref": "LMT 19", "title": "Barouk to Maasser", "place": "Barouk", "region": "Mount Lebanon"},
+  {"relation": 2837420, "ref": "LMT 20", "title": "Maasser to Niha", "place": "Maasser", "region": "Mount Lebanon", "warning": true},
+  {"relation": 2838589, "ref": "LMT 21", "title": "Niha to Jezzine", "place": "Niha", "region": "Mount Lebanon", "warning": true},
+  {"relation": 2839724, "ref": "LMT 22", "northward": true, "title": "Jezzine to Aaytanit", "place": "Jezzine", "region": "South Lebanon", "warning": true},
+  {"relation": 2839723, "ref": "LMT 23", "title": "Aaytanit to Kawkaba", "place": "Aaytanit", "region": "Beqaa", "warning": true},
+  {"relation": 2841933, "ref": "LMT 24", "title": "Kawkaba to Rashaya", "place": "Kawkaba", "region": "Beqaa", "warning": true}
 ]

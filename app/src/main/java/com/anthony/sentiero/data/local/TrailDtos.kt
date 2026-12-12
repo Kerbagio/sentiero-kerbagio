@@ -29,9 +29,11 @@ data class TrailDto(
     val descentM: Int,
     val near: List<String>,
     val segments: List<List<List<Double>>>,
+    val warning: Boolean = false,
 ) {
     fun toTrail() = Trail(
         id, ref, title, place, region, climbM, descentM, near,
         segments.map { line -> line.map { (lat, lon) -> LatLon(lat, lon) } },
+        warning,
     )
 }

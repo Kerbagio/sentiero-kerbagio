@@ -22,8 +22,9 @@ class TrailDataTest {
     fun everyTrailAndSpotIsThereOnce() = runTest {
         val data = repository.trailData()
 
-        assertEquals(27, data.trails.map { it.id }.toSet().size)
-        assertEquals(27, data.trails.map { it.title }.toSet().size)
+        assertEquals(32, data.trails.map { it.id }.toSet().size)
+        assertEquals(32, data.trails.map { it.title }.toSet().size)
+        assertEquals(5, data.trails.count { it.warning }) // Maasser to Rashaya
         assertEquals(10, data.spots.map { it.name }.toSet().size)
         assertEquals("Ehden to Qannoubine", repository.trail("4638358")?.title)
     }

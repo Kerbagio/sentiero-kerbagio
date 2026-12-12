@@ -6,8 +6,8 @@ failed, so the app can't depend on it. This script asks once and the app bundles
 Input:  tools/trails_seed.json   the trails, hand-picked on OpenStreetMap. Each is a hiking route
                                  ("relation") or a few connected footpaths ("ways"), with a title,
                                  because OpenStreetMap calls every section "Lebanon Mountain Trail".
-                                 Left out: areas the UK's travel advice warns about (the South,
-                                 Nabatieh, and the borders), so nothing south of Maasser el Chouf.
+                                 "warning" marks a trail in an area that official travel advice
+                                 warns about; the app says so when the trail is open.
         tools/spots_seed.json    famous spots, coordinates from their OpenStreetMap page
 Output: app/src/main/assets/trails.json
 
@@ -233,6 +233,7 @@ def to_trail(seed, elements, spots, cache_dir):
     return {
         "id": str(seed.get("relation") or seed["ways"][0]), "ref": seed.get("ref"), "title": seed["title"],
         "place": seed["place"], "region": seed["region"], "climbM": int(climb), "descentM": int(descent),
+        "warning": seed.get("warning", False),
         "near": [spot["name"] for spot in spots if km_from_spot(spot, segments) <= NEAR_KM],
         "segments": [[[round(lat, 5), round(lon, 5)] for lat, lon in simplify(segment)] for segment in segments],
     }

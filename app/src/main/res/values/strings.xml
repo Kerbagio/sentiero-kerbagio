@@ -33,6 +33,7 @@
     <string name="trail_meta">%1$s · %2$s · about %3$s</string>
     <string name="trail_near">Near %1$s</string>
     <string name="trail_gaps">Dotted line: the exact path is missing from the map data there.</string>
+    <string name="trail_warning">Travel warning: official advice is to avoid this area. Check the latest advice before you go.</string>
     <string name="trail_start">Start</string>
     <string name="trail_finish">Finish</string>
     <string name="stat_distance">Distance</string>

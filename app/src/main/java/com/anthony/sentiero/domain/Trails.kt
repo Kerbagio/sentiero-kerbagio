@@ -29,6 +29,7 @@ data class Trail(
     val descentM: Int,
     val near: List<String>,  // famous spots within 4 km
     val segments: List<List<LatLon>>,
+    val warning: Boolean = false, // official travel advice warns against going to this area
 ) {
     val start: LatLon get() = segments.first().first()
     val finish: LatLon get() = segments.last().last()

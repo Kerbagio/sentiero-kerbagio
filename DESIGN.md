@@ -262,6 +262,7 @@ Squared-off, like signage. Compose `Shapes`: extraSmall = `xs` (tags, checkboxes
   - Tapping a hiker, a line or a row opens that trail: the others turn pale, a green Start badge and a dark Finish badge (checkered flag) appear with their names, white arrows on the line show the direction, and the camera fits the trail.
   - The map takes the top ~58% of the screen. Below it, the trails are full-width rows with hairlines (hiker badge, name in `title`, "Hard · 14.1 km · about 4 h 30" in `body-small`), so every trail also works offline and with TalkBack.
   - An open trail swaps the rows for a `surface-container-low` panel (not a modal sheet, which would block zooming the map): badge, name in `title`, ✕, four numbers (distance, time, climb, descent), one filled primary **Plan this hike** button that stays visible, and the attribution in `body-small` `on-surface-variant`.
+  - A trail in an area under a travel warning looks like any other; its panel adds one line in `error`.
   - No blaze on the map: it stays reserved for memory.
 
 ## Do's and Don'ts
