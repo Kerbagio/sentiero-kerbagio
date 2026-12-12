@@ -191,7 +191,8 @@ private fun addHillShading(style: Style) {
     val elevation = TileSet("2.2.0", "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png").apply {
         encoding = "terrarium" // how the height is packed into each pixel's color
         setMaxZoom(15f)
-        attribution = "Terrain: Mapzen, AWS Open Data"
+        // The map's "i" dialog only lists credits written as links.
+        attribution = "<a href=\"https://registry.opendata.aws/terrain-tiles/\">Terrain: Mapzen, AWS Open Data</a>"
     }
     style.addSource(RasterDemSource(TERRAIN, elevation, 256))
     val shading = HillshadeLayer(TERRAIN, TERRAIN).withProperties(
