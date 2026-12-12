@@ -40,17 +40,23 @@ import org.maplibre.android.style.expressions.Expression.get
 import org.maplibre.android.style.expressions.Expression.literal
 import org.maplibre.android.style.expressions.Expression.switchCase
 import org.maplibre.android.style.layers.CircleLayer
+import org.maplibre.android.style.layers.HillshadeLayer
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory.circleColor
 import org.maplibre.android.style.layers.PropertyFactory.circleRadius
 import org.maplibre.android.style.layers.PropertyFactory.circleStrokeColor
 import org.maplibre.android.style.layers.PropertyFactory.circleStrokeWidth
+import org.maplibre.android.style.layers.PropertyFactory.hillshadeExaggeration
+import org.maplibre.android.style.layers.PropertyFactory.hillshadeHighlightColor
+import org.maplibre.android.style.layers.PropertyFactory.hillshadeShadowColor
 import org.maplibre.android.style.layers.PropertyFactory.lineCap
 import org.maplibre.android.style.layers.PropertyFactory.lineColor
 import org.maplibre.android.style.layers.PropertyFactory.lineJoin
 import org.maplibre.android.style.layers.PropertyFactory.lineWidth
 import org.maplibre.android.style.sources.GeoJsonSource
+import org.maplibre.android.style.sources.RasterDemSource
+import org.maplibre.android.style.sources.TileSet
 import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.MultiLineString
@@ -60,6 +66,7 @@ private const val STYLE_URL = "https://tiles.openfreemap.org/styles/liberty" // 
 private const val SPOTS = "spots"   // each name is used for a source and the layer that draws it
 private const val TRAILS = "trails"
 private const val SELECTED_TRAIL = "selected-trail"
+private const val TERRAIN = "terrain"
 
 @Composable
 fun MapLibreView(
@@ -102,6 +109,7 @@ fun MapLibreView(
                 true
             }
             m.setStyle(STYLE_URL) { loaded ->
+                addHillShading(loaded)
                 addLayers(loaded)
                 map = m
                 style = loaded
@@ -165,6 +173,26 @@ private fun ForwardLifecycle(mapView: MapView) {
 private val primary = LightColors.primary.toArgb()
 private val primaryContainer = LightColors.primaryContainer.toArgb()
 private val outline = LightColors.outline.toArgb()
+
+/**
+ * Shades valleys and ridges from free elevation tiles (AWS Open Data, no key). It goes under the
+ * roads, so they stay readable. If these tiles fail to load, the map just shows without shading.
+ */
+private fun addHillShading(style: Style) {
+    val elevation = TileSet("2.2.0", "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png").apply {
+        encoding = "terrarium" // how the height is packed into each pixel's color
+        setMaxZoom(15f)
+        attribution = "Terrain: Mapzen, AWS Open Data"
+    }
+    style.addSource(RasterDemSource(TERRAIN, elevation, 256))
+    val shading = HillshadeLayer(TERRAIN, TERRAIN).withProperties(
+        hillshadeExaggeration(0.4f),
+        hillshadeShadowColor(arrayOf("#4D4D4D")),
+        hillshadeHighlightColor(arrayOf("#FFFFFF")),
+    )
+    val firstRoad = style.layers.firstOrNull { it is LineLayer && it.sourceLayer == "transportation" }
+    if (firstRoad != null) style.addLayerBelow(shading, firstRoad.id) else style.addLayer(shading)
+}
 
 /** Empty sources and the layers that draw them, bottom to top: other trails, selected trail, markers. */
 private fun addLayers(style: Style) {
