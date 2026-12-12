@@ -20,6 +20,7 @@ The demonstrated feature: **create a hike, complete its packing items, and see t
 - **Delete a hike:** the ⋮ menu on a hike's screen deletes it, with its packing list and notes, after a confirmation.
 - **Area (optional)** on the New hike form: type a village or town and pick the right match from Open-Meteo's place search (for example "Bsharri, North Lebanon"). Results appear as you type, a moment after you stop (from 2 letters); Search on the keyboard searches at once. The search covers Lebanon only and understands how Lebanese names are really written: it tries what you typed, then the known spelling of 7,619 variants ("Bcharre", "Becharre" or "Besherri" find Bsharri; "Baskinta" finds Beskinta; "Jbeil" finds Byblos), then a sound-alike match for spellings in no list ("Beskenta" finds Beskinta). Places Open-Meteo doesn't list, like Laqlouq, Jeita or Qadisha Valley, come from a small built-in list with coordinates and get a forecast like any other area. The hike saves the area for its forecast. Without a pick, the hike still saves, just without an area. Offline, the field shows "Couldn't search right now." with Retry.
 - **Forecast panel** on the hike detail: for a hike with an area dated within the next 16 days, it shows the day's forecast from Open-Meteo ("1° to 6° · Rain 31% · Wind 12 km/h · UV 3"). A hike without an area offers **Add area**. A hike further out says when the forecast becomes available, and a past hike shows no panel. Offline: "Couldn't load the forecast." + "You're offline." + Retry. It fetches once per area and date, so ticking items or rotating never calls the API again. Under the values, up to 3 **suggestion chips** ("+ Rain jacket", "+ Warm layer", "+ Sunscreen"…) come from the forecast's rain, cold, heat, UV and wind; tapping one adds that item to the list, and an item already on the list ("Raincoat", "Fleece"…) hides its chip. A **°C | °F** switch on the panel changes the units (°F also shows wind in mph); the choice is remembered between launches and applies to every hike.
+- **Map tab:** 10 famous Lebanese hiking spots as markers on a full-color map with hill shading, and as rows below it. Tapping a marker or a row opens a sheet with the marked hiking routes within 10 km and their lengths; tapping a trail draws it on the map. **Plan a hike here** opens the New hike form with the route name and the area already filled in, so the hike gets its forecast. The spots and trails are bundled with the app, so the rows and sheets work offline; the map background needs internet the first time, and without it the map area says "Couldn't load the map. The list below still works." with Retry. The map never uses or asks for your location.
 
 **Out of scope:** live navigation, location tracking, emergency guidance and safety guarantees.
 
@@ -45,13 +46,14 @@ From the command line instead:
 
 ```
 ./gradlew test                  # JVM unit tests: TemplatesTest, HikeDetailViewModelTest, HikeFormViewModelTest, PlaceTest, ForecastCardPolicyTest, ForecastFormatTest, PlaceAliasesTest, ExtraPlacesTest, PlaceSkeletonTest, DateLabelsTest, CompletedRowTest, MarkDoneViewModelTest,
-                                #   AreaSearchStateTest, SuggestionRulesTest, JsonFixturesTest, WeatherRepositoryTest (all offline: saved JSON + fakes)
+                                #   AreaSearchStateTest, SuggestionRulesTest, JsonFixturesTest, WeatherRepositoryTest, JournalRulesTest,
+                                #   TrailRulesTest, LandmarkDataTest, LandmarkMapViewModelTest (all offline: saved JSON + fakes)
 ./gradlew connectedAndroidTest  # on a device: TripDaoTest, RoomTripRepositoryTest
 ```
 
 ## How it's built
 
-Kotlin, Jetpack Compose, Material 3, Navigation Compose (type-safe routes), ViewModel + StateFlow, Room, Preferences DataStore (the °C | °F setting), and Retrofit with kotlinx.serialization for the Open-Meteo weather API (free, no key): place search on the New hike form and the forecast panel on the detail screen.
+Kotlin, Jetpack Compose, Material 3, Navigation Compose (type-safe routes), ViewModel + StateFlow, Room, Preferences DataStore (the °C | °F setting), and Retrofit with kotlinx.serialization for the Open-Meteo weather API (free, no key): place search on the New hike form and the forecast panel on the detail screen. The map is [MapLibre Native](https://maplibre.org/) (free, no key), hosted in Compose with `AndroidView`.
 
 ```
 Screens (Compose) → ViewModel (StateFlow) → Repository → DAO (Room) → sentiero.db on the phone
@@ -59,15 +61,16 @@ Screens (Compose) → ViewModel (StateFlow) → Repository → DAO (Room) → se
 
 | Folder | What's in it |
 |---|---|
-| `app/src/main/java/com/anthony/sentiero/ui/` | The three screens, their ViewModels, and navigation |
+| `app/src/main/java/com/anthony/sentiero/ui/` | The screens (Upcoming, Map, Completed, New hike, hike detail), their ViewModels, and navigation |
 | `app/src/main/java/com/anthony/sentiero/data/` | The repositories and the °C | °F setting (DataStore), plus the Room database, entities and DAOs in `local/`, and the Open-Meteo Retrofit interfaces and JSON types in `remote/` |
-| `app/src/main/java/com/anthony/sentiero/domain/` | Plain models and the starting packing lists (`Templates.kt`) |
+| `app/src/main/assets/landmarks.json` | The hiking spots and trails shown on the Map tab |
+| `app/src/main/java/com/anthony/sentiero/domain/` | Plain models and rules: the starting packing lists (`Templates.kt`), forecast suggestions, trail lengths (`Landmarks.kt`) |
 | `docs/` | Design document, specs and plan |
 
 ## Next steps toward the final
 
-- Weather from Open-Meteo for the hike date, which suggests items to pack
-- A Completed tab, and Mark as done with a trail journal
+- Edit a hike, edit a journal entry, and move a completed hike back to Upcoming
+- Search in the Completed tab
 
 ## Data sources
 
@@ -75,3 +78,5 @@ Screens (Compose) → ViewModel (StateFlow) → Repository → DAO (Room) → se
 - Lebanese place names and spellings: [GeoNames](https://www.geonames.org/) (CC BY 4.0).
 - Extra place coordinates: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, available under the Open Database License (ODbL).
 - The bundled files in `app/src/main/resources/places/` are built by `tools/build_place_data.py` from GeoNames' Lebanon file ([LB.zip](https://download.geonames.org/export/dump/LB.zip)): `python tools/build_place_data.py LB.txt cache.json` (it asks Open-Meteo once per place name, so the first run takes about 20 minutes).
+- Map background: [OpenFreeMap](https://openfreemap.org/) (Liberty style, free, no key), © OpenMapTiles, data from OpenStreetMap. Hill shading: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen, AWS Open Data).
+- Trails on the Map tab: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL), captured on 12 Dec 2026. To refresh them, run `python tools/fetch_trails.py path/to/cache-folder` (Python only, no extra packages; about 8 minutes). It reads the spots from `tools/landmarks_seed.json`, asks the Overpass API once per spot, and rewrites `landmarks.json`. Lines can be out of date: check the route locally before you go.
