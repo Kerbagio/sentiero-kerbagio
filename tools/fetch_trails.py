@@ -1,19 +1,24 @@
-"""Capture the hiking trails near each landmark (decision 13). Runs on a laptop, never in the app.
+"""Capture Lebanon's best-known hiking trails for the Map tab (decision 13). Runs on a laptop, never in the app.
 
 Why: the live Overpass API (OpenStreetMap's query service) took 28-46 s per request and then
 failed, so the app can't depend on it. This script asks once and the app bundles the answer.
 
-Input:  tools/landmarks_seed.json   hand-picked spots, coordinates from their OpenStreetMap page
-Output: app/src/main/assets/landmarks.json   the same spots, each with its nearest trails
+Input:  tools/trails_seed.json   the trails, hand-picked on OpenStreetMap. Each is a hiking route
+                                 ("relation") or a few connected footpaths ("ways"), with a title,
+                                 because OpenStreetMap calls every section "Lebanon Mountain Trail".
+                                 Left out: areas the UK's travel advice warns about (the South,
+                                 Nabatieh, and the borders), so nothing south of Maasser el Chouf.
+        tools/spots_seed.json    famous spots, coordinates from their OpenStreetMap page
+Output: app/src/main/assets/trails.json
 
 How:
- 1. For each spot, ask Overpass for the hiking routes within 10 km. Raw answers are saved in a
-    cache folder, so a rerun only asks for what is missing. Delete the folder to refresh the data.
- 2. A route is a list of small map ways. Join the ones that touch into segments; a gap in the
-    map data starts a new segment.
- 3. Simplify each segment (Douglas-Peucker, 15 m) to keep the file small.
- 4. Keep the named trails that pass within 4 km of the spot, nearest first, or only the nearest one
-    when none is that close. Neighbouring spots then show their own trails, not all the same ones.
+ 1. Ask Overpass for all of these trails at once. Answers are saved in a cache folder, so a rerun
+    only asks for what is missing. Delete the folder to refresh the data.
+ 2. A route is a list of small map ways. Join the ones that touch into segments (a gap in the map
+    data starts a new one), then put the segments in walking order, from the northern end to the
+    southern end like the Lebanon Mountain Trail's sections ("northward" in the seed: the other way).
+ 3. Ask Open-Meteo for the height every 100 m and add up the climb and the descent.
+ 4. Simplify each segment (Douglas-Peucker, 5 m) to keep the file small.
 
 Usage:  python tools/fetch_trails.py path/to/cache-folder
 """
@@ -21,31 +26,39 @@ import json
 import math
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import date
+from itertools import permutations
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SEED = ROOT / "tools" / "landmarks_seed.json"
-OUT = ROOT / "app" / "src" / "main" / "assets" / "landmarks.json"
+SPOTS = ROOT / "tools" / "spots_seed.json"
+TRAILS = ROOT / "tools" / "trails_seed.json"
+OUT = ROOT / "app" / "src" / "main" / "assets" / "trails.json"
 
 SERVERS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"]
-TRIES = 3
+TRIES = 8
 TIMEOUT_S = 120
 PAUSE_S = 20  # fair use of a free service
-RADIUS_M = 10_000
-TOLERANCE_M = 15
-NEAR_KM = 4
+TOLERANCE_M = 5
+NEAR_KM = 4          # "Near Qadisha Valley"
+SAMPLE_KM = 0.1      # one height every 100 m
+MIN_CLIMB_M = 10     # ignore smaller ups and downs: they are noise in the height data
 MAX_BYTES = 300_000
 
 
-def ask_overpass(spot, cache_dir):
-    cached = cache_dir / f"{spot['id']}.json"
+def ask_overpass(seeds, cache_dir):
+    """Every trail in the seed file, as {OpenStreetMap id: relation or way, with its points}."""
+    relations = ",".join(str(seed["relation"]) for seed in seeds if "relation" in seed)
+    ways = ",".join(str(way) for seed in seeds for way in seed.get("ways", []))
+    query = f"[out:json][timeout:90];(relation(id:{relations});way(id:{ways}););out geom;"
+    cached = cache_dir / "overpass.json"
     if cached.exists():
-        return json.loads(cached.read_text(encoding="utf-8"))
-    query = (f'[out:json][timeout:60];relation["route"="hiking"]'
-             f"(around:{RADIUS_M},{spot['latitude']},{spot['longitude']});out geom;")
+        saved = json.loads(cached.read_text(encoding="utf-8"))
+        if saved["query"] == query:  # a changed seed file asks again
+            return {element["id"]: element for element in saved["elements"]}
     for attempt in range(TRIES):
         server = SERVERS[attempt % len(SERVERS)]
         request = urllib.request.Request(server, data=urllib.parse.urlencode({"data": query}).encode(),
@@ -56,13 +69,12 @@ def ask_overpass(spot, cache_dir):
             # Overpass reports its own timeout as a 200 with a "remark", so the list may be cut short.
             if "remark" in answer:
                 raise ValueError(answer["remark"])
-            cached.write_text(json.dumps(answer), encoding="utf-8")
-            time.sleep(PAUSE_S)
-            return answer
+            cached.write_text(json.dumps({"query": query, "elements": answer["elements"]}), encoding="utf-8")
+            return {element["id"]: element for element in answer["elements"]}
         except (OSError, ValueError) as error:
-            print(f"  {spot['id']}: try {attempt + 1} on {server} failed: {error}", flush=True)
+            print(f"  Overpass try {attempt + 1} on {server} failed: {error}", flush=True)
             time.sleep(PAUSE_S)
-    raise SystemExit(f"Overpass kept failing for {spot['id']}; rerun later (answers so far are cached)")
+    raise SystemExit("Overpass kept failing; rerun later")
 
 
 def join_ways(ways):
@@ -129,51 +141,125 @@ def length_km(segments):
     return sum(km(a, b) for segment in segments for a, b in zip(segment, segment[1:]))
 
 
+def in_walking_order(segments):
+    """The order and directions with the shortest jumps between segments, starting at the northern end."""
+    segments = [segment for segment in segments if length_km([segment]) > 0.05]  # drop tiny leftovers
+    best, best_gap = None, math.inf
+    for order in permutations(range(len(segments))):
+        # For each direction of the last segment: (total gap so far, the segments as walked).
+        walks = [(0, [segments[order[0]]]), (0, [segments[order[0]][::-1]])]
+        for i in order[1:]:
+            walks = [min(((gap + km(walked[-1][-1], way[0]), walked + [way]) for gap, walked in walks), key=lambda w: w[0])
+                     for way in (segments[i], segments[i][::-1])]
+        gap, walked = min(walks, key=lambda w: w[0])
+        if gap < best_gap:
+            best, best_gap = walked, gap
+    if best[0][0][0] < best[-1][-1][0]:  # it starts further south: walk it the other way
+        best = [segment[::-1] for segment in best[::-1]]
+    return best
+
+
+def every_100_m(segment):
+    points, left = [segment[0]], SAMPLE_KM
+    for a, b in zip(segment, segment[1:]):
+        length, done = km(a, b), 0
+        while length - done >= left:
+            done += left
+            part = done / length
+            points.append((a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part))
+            left = SAMPLE_KM
+        left -= length - done
+    return points + [segment[-1]]
+
+
+def heights(points, cache_dir):
+    """Open-Meteo's elevation API (free, no key), 100 points per request, with the answers cached."""
+    cache_file = cache_dir / "heights.json"
+    cache = json.loads(cache_file.read_text()) if cache_file.exists() else {}
+    result = []
+    for i in range(0, len(points), 100):
+        part = points[i:i + 100]
+        url = ("https://api.open-meteo.com/v1/elevation?latitude=" + ",".join(f"{p[0]:.5f}" for p in part)
+               + "&longitude=" + ",".join(f"{p[1]:.5f}" for p in part))
+        for attempt in range(6):
+            if url in cache:
+                break
+            try:
+                with urllib.request.urlopen(url, timeout=30) as response:
+                    cache[url] = json.load(response)["elevation"]
+                cache_file.write_text(json.dumps(cache))
+                time.sleep(6)
+            except urllib.error.HTTPError as error:  # 429: over the free limit per minute
+                print(f"  heights: HTTP {error.code}, waiting a minute", flush=True)
+                time.sleep(61)
+        else:
+            raise SystemExit("Open-Meteo kept refusing; rerun later (answers so far are cached)")
+        result += cache[url]
+    return result
+
+
+def climb_and_descent(segments, cache_dir):
+    profile = []  # the whole trail, so the height change across a gap in the map data counts too
+    for segment in segments:
+        raw = heights(every_100_m(segment), cache_dir)
+        profile += [sum(raw[max(0, i - 1):i + 2]) / len(raw[max(0, i - 1):i + 2]) for i in range(len(raw))]
+    up = down = 0
+    level = profile[0]
+    for height in profile[1:]:
+        if abs(height - level) >= MIN_CLIMB_M:
+            up += max(0, height - level)
+            down += max(0, level - height)
+            level = height
+    return round(up, -1), round(down, -1)  # to 10 m: it is an estimate
+
+
 def km_from_spot(spot, segments):
     here = (spot["latitude"], spot["longitude"])
     return min(distance_to_line_m(here, a, b) for s in segments for a, b in zip(s, s[1:])) / 1000
 
 
-def to_trail(relation, spot):
-    """One OSM relation -> one trail, or None when it has no name or no drawn ways."""
-    tags = relation.get("tags", {})
-    name = tags.get("name:en") or tags.get("name")
-    # Keyed by way id: a route walked out and back lists the same way twice.
-    ways = {m["ref"]: [(p["lat"], p["lon"]) for p in m["geometry"] if p]
-            for m in relation.get("members", []) if m["type"] == "way" and m.get("geometry")}
-    segments = join_ways([way for way in ways.values() if len(way) >= 2])
-    if not name or not segments:
-        return None
-    rounded = [[[round(lat, 5), round(lon, 5)] for lat, lon in simplify(segment)] for segment in segments]
-    return {"osmId": relation["id"], "name": name.strip(), "ref": tags.get("ref"),
-            "kmFromSpot": round(km_from_spot(spot, rounded), 1), "segments": rounded}
+def to_trail(seed, elements, spots, cache_dir):
+    if "relation" in seed:
+        # Keyed by way id: a route walked out and back lists the same way twice.
+        ways = {m["ref"]: m["geometry"] for m in elements[seed["relation"]]["members"]
+                if m["type"] == "way" and m.get("geometry")}
+    else:
+        ways = {way: elements[way]["geometry"] for way in seed["ways"]}
+    lines = [[(p["lat"], p["lon"]) for p in points if p] for points in ways.values()]
+    segments = in_walking_order(join_ways([line for line in lines if len(line) >= 2]))
+    if seed.get("northward"):
+        segments = [segment[::-1] for segment in segments[::-1]]
+    climb, descent = climb_and_descent(segments, cache_dir)
+    return {
+        "id": str(seed.get("relation") or seed["ways"][0]), "ref": seed.get("ref"), "title": seed["title"],
+        "place": seed["place"], "region": seed["region"], "climbM": int(climb), "descentM": int(descent),
+        "near": [spot["name"] for spot in spots if km_from_spot(spot, segments) <= NEAR_KM],
+        "segments": [[[round(lat, 5), round(lon, 5)] for lat, lon in simplify(segment)] for segment in segments],
+    }
 
 
 def main(cache_dir):
     cache_dir.mkdir(parents=True, exist_ok=True)
-    landmarks = []
-    for spot in json.loads(SEED.read_text(encoding="utf-8")):
-        relations = {r["id"]: r for r in ask_overpass(spot, cache_dir)["elements"]}  # no duplicate ids
-        trails = [trail for trail in (to_trail(r, spot) for r in relations.values()) if trail]
-        trails.sort(key=lambda trail: trail["kmFromSpot"])
-        trails = [trail for trail in trails if trail["kmFromSpot"] <= NEAR_KM] or trails[:1]
-        print(f"{spot['name']}: {len(relations)} routes, kept {len(trails)}", flush=True)
-        for trail in trails:
-            print(f"    {trail['ref']} | {trail['name']} | {length_km(trail['segments']):.1f} km, "
-                  f"{trail['kmFromSpot']} km away, "
-                  f"{len(trail['segments'])} segments", flush=True)
-        if trails:
-            landmarks.append({k: spot[k] for k in ("id", "name", "region", "latitude", "longitude")} | {"trails": trails})
+    spots = json.loads(SPOTS.read_text(encoding="utf-8"))
+    seeds = json.loads(TRAILS.read_text(encoding="utf-8"))
+    elements = ask_overpass(seeds, cache_dir)
+    trails = []
+    for seed in seeds:
+        trail = to_trail(seed, elements, spots, cache_dir)
+        trails.append(trail)
+        print(f"{trail['ref']} | {trail['title']} | {length_km(trail['segments']):.1f} km, up {trail['climbM']} m, "
+              f"down {trail['descentM']} m, {len(trail['segments'])} segments, near {trail['near']}", flush=True)
 
     text = json.dumps({"attribution": "Trail data © OpenStreetMap contributors (ODbL)",
-                       "captured": date.today().isoformat(), "landmarks": landmarks},
-                      ensure_ascii=False, separators=(",", ":"))
+                       "captured": date.today().isoformat(),
+                       "spots": [{k: spot[k] for k in ("name", "latitude", "longitude")} for spot in spots],
+                       "trails": trails}, ensure_ascii=False, separators=(",", ":"))
     size = len(text.encode("utf-8"))
     if size > MAX_BYTES:
-        raise SystemExit(f"landmarks.json would be {size} bytes, over the {MAX_BYTES} limit")
+        raise SystemExit(f"trails.json would be {size} bytes, over the {MAX_BYTES} limit")
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(text + "\n", encoding="utf-8", newline="\n")
-    print(f"Wrote {len(landmarks)} spots, {size} bytes")
+    print(f"Wrote {len(trails)} trails and {len(spots)} spots, {size} bytes")
 
 
 if __name__ == "__main__":
