@@ -13,7 +13,7 @@ class FakeLandmarkRepository(private val spots: List<Landmark> = listOf(qadisha,
 
     companion object {
         private fun trail(osmId: Long, ref: String) =
-            Trail(osmId, "Lebanon Mountain Trail", ref, listOf(listOf(LatLon(34.24, 35.9), LatLon(34.25, 35.95))))
+            Trail(osmId, "Lebanon Mountain Trail", ref, 0.5, listOf(listOf(LatLon(34.24, 35.9), LatLon(34.25, 35.95))))
 
         val qadisha = Landmark(
             "qadisha-valley", "Qadisha Valley", "North Lebanon", 34.28182, 35.95475, listOf(trail(5, "LMT 5"), trail(6, "LMT 6")),

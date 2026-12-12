@@ -1,5 +1,5 @@
 // JVM test for Landmarks.kt (decision 13).
-// Card: protects=trail lengths, titles and the prefilled area label; fails_when=the distance
+// Card: protects=trail lengths, walking times, titles and the prefilled area label; fails_when=the distance
 // formula breaks, a gap is counted as trail, or a title repeats itself; no_claim=that the
 // OpenStreetMap lines match the real trails
 package com.anthony.sentiero.domain
@@ -10,7 +10,7 @@ import org.junit.Test
 class TrailRulesTest {
 
     private fun trail(name: String = "Lebanon Mountain Trail", ref: String? = null, vararg segments: List<LatLon>) =
-        Trail(1, name, ref, segments.toList())
+        Trail(1, name, ref, 0.0, segments.toList())
 
     @Test
     fun aHundredthOfADegreeOfLatitudeIsAbout1112Metres() {
@@ -23,6 +23,15 @@ class TrailRulesTest {
         val second = listOf(LatLon(34.05, 35.8), LatLon(34.06, 35.8)) // starts 4.4 km further on
 
         assertEquals(2.224, trailLengthKm(trail(segments = arrayOf(first, second))), 0.01)
+    }
+
+    @Test
+    fun walkingTimeIsThreeKilometresAnHourToTheNearestHalfHour() {
+        fun northKm(km: Double) = trail(segments = arrayOf(listOf(LatLon(34.0, 35.8), LatLon(34.0 + km / 111.195, 35.8))))
+
+        assertEquals(180, walkingMinutes(northKm(8.6))) // 2 h 52 min
+        assertEquals(150, walkingMinutes(northKm(7.0))) // 2 h 20 min
+        assertEquals(30, walkingMinutes(northKm(0.2)))  // never zero
     }
 
     @Test

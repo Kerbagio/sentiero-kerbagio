@@ -4,7 +4,7 @@ Why: the live Overpass API (OpenStreetMap's query service) took 28-46 s per requ
 failed, so the app can't depend on it. This script asks once and the app bundles the answer.
 
 Input:  tools/landmarks_seed.json   hand-picked spots, coordinates from their OpenStreetMap page
-Output: app/src/main/assets/landmarks.json   the same spots, each with up to 6 trails
+Output: app/src/main/assets/landmarks.json   the same spots, each with its nearest trails
 
 How:
  1. For each spot, ask Overpass for the hiking routes within 10 km. Raw answers are saved in a
@@ -12,7 +12,8 @@ How:
  2. A route is a list of small map ways. Join the ones that touch into segments; a gap in the
     map data starts a new segment.
  3. Simplify each segment (Douglas-Peucker, 15 m) to keep the file small.
- 4. Keep the 6 longest named trails per spot. A spot without trails is left out.
+ 4. Keep the named trails that pass within 4 km of the spot, nearest first, or only the nearest one
+    when none is that close. Neighbouring spots then show their own trails, not all the same ones.
 
 Usage:  python tools/fetch_trails.py path/to/cache-folder
 """
@@ -35,7 +36,7 @@ TIMEOUT_S = 120
 PAUSE_S = 20  # fair use of a free service
 RADIUS_M = 10_000
 TOLERANCE_M = 15
-MAX_TRAILS = 6
+NEAR_KM = 4
 MAX_BYTES = 300_000
 
 
@@ -128,7 +129,12 @@ def length_km(segments):
     return sum(km(a, b) for segment in segments for a, b in zip(segment, segment[1:]))
 
 
-def to_trail(relation):
+def km_from_spot(spot, segments):
+    here = (spot["latitude"], spot["longitude"])
+    return min(distance_to_line_m(here, a, b) for s in segments for a, b in zip(s, s[1:])) / 1000
+
+
+def to_trail(relation, spot):
     """One OSM relation -> one trail, or None when it has no name or no drawn ways."""
     tags = relation.get("tags", {})
     name = tags.get("name:en") or tags.get("name")
@@ -139,7 +145,8 @@ def to_trail(relation):
     if not name or not segments:
         return None
     rounded = [[[round(lat, 5), round(lon, 5)] for lat, lon in simplify(segment)] for segment in segments]
-    return {"osmId": relation["id"], "name": name.strip(), "ref": tags.get("ref"), "segments": rounded}
+    return {"osmId": relation["id"], "name": name.strip(), "ref": tags.get("ref"),
+            "kmFromSpot": round(km_from_spot(spot, rounded), 1), "segments": rounded}
 
 
 def main(cache_dir):
@@ -147,12 +154,13 @@ def main(cache_dir):
     landmarks = []
     for spot in json.loads(SEED.read_text(encoding="utf-8")):
         relations = {r["id"]: r for r in ask_overpass(spot, cache_dir)["elements"]}  # no duplicate ids
-        trails = [trail for trail in map(to_trail, relations.values()) if trail]
-        trails.sort(key=lambda trail: length_km(trail["segments"]), reverse=True)
-        trails = trails[:MAX_TRAILS]
+        trails = [trail for trail in (to_trail(r, spot) for r in relations.values()) if trail]
+        trails.sort(key=lambda trail: trail["kmFromSpot"])
+        trails = [trail for trail in trails if trail["kmFromSpot"] <= NEAR_KM] or trails[:1]
         print(f"{spot['name']}: {len(relations)} routes, kept {len(trails)}", flush=True)
         for trail in trails:
             print(f"    {trail['ref']} | {trail['name']} | {length_km(trail['segments']):.1f} km, "
+                  f"{trail['kmFromSpot']} km away, "
                   f"{len(trail['segments'])} segments", flush=True)
         if trails:
             landmarks.append({k: spot[k] for k in ("id", "name", "region", "latitude", "longitude")} | {"trails": trails})

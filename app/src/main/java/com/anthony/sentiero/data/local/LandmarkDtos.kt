@@ -29,7 +29,8 @@ data class TrailDto(
     val osmId: Long,
     val name: String,
     val ref: String? = null,
+    val kmFromSpot: Double,
     val segments: List<List<List<Double>>>,
 ) {
-    fun toTrail() = Trail(osmId, name, ref, segments.map { line -> line.map { (lat, lon) -> LatLon(lat, lon) } })
+    fun toTrail() = Trail(osmId, name, ref, kmFromSpot, segments.map { line -> line.map { (lat, lon) -> LatLon(lat, lon) } })
 }

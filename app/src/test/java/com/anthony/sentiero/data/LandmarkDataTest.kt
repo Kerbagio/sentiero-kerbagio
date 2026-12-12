@@ -31,6 +31,7 @@ class LandmarkDataTest {
     fun everySpotHasATrailAndEverySegmentIsALine() = runTest {
         repository.landmarks().forEach { spot ->
             assertTrue("${spot.id} has no trails", spot.trails.isNotEmpty())
+            assertEquals("${spot.id}: nearest first", spot.trails.sortedBy { it.kmFromSpot }, spot.trails)
             spot.trails.forEach { trail ->
                 assertTrue("${trail.name} has no segments", trail.segments.isNotEmpty())
                 assertTrue("${trail.name} has a lone point", trail.segments.all { it.size >= 2 })
