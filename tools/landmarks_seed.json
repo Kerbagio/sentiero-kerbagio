@@ -1,0 +1,12 @@
+[
+  {"id": "jabal-moussa", "name": "Jabal Moussa", "region": "Mount Lebanon", "latitude": 34.06507, "longitude": 35.77686, "osm": "way/1184876446"},
+  {"id": "qadisha-valley", "name": "Qadisha Valley", "region": "North Lebanon", "latitude": 34.28182, "longitude": 35.95475, "osm": "way/783053303"},
+  {"id": "horsh-ehden", "name": "Horsh Ehden", "region": "North Lebanon", "latitude": 34.30625, "longitude": 35.99203, "osm": "way/519115668"},
+  {"id": "tannourine-cedars", "name": "Tannourine Cedars", "region": "North Lebanon", "latitude": 34.20833, "longitude": 35.92814, "osm": "way/1090805325"},
+  {"id": "baatara-gorge", "name": "Baatara Gorge", "region": "North Lebanon", "latitude": 34.17373, "longitude": 35.87059, "osm": "node/4483464890"},
+  {"id": "cedars-of-god", "name": "Cedars of God", "region": "North Lebanon", "latitude": 34.24322, "longitude": 36.04857, "osm": "way/243124726"},
+  {"id": "qornet-es-sawda", "name": "Qornet es Sawda", "region": "North Lebanon", "latitude": 34.30128, "longitude": 36.11513, "osm": "node/5217143036"},
+  {"id": "afqa", "name": "Afqa", "region": "Mount Lebanon", "latitude": 34.06801, "longitude": 35.89041, "osm": "node/4842457458"},
+  {"id": "baskinta", "name": "Baskinta", "region": "Mount Lebanon", "latitude": 33.945, "longitude": 35.78801, "osm": "relation/13092012"},
+  {"id": "chouf-cedars", "name": "Chouf Cedars", "region": "Mount Lebanon", "latitude": 33.66207, "longitude": 35.70052, "osm": "relation/13300767"}
+]
