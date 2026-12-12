@@ -1,4 +1,4 @@
-// UI layer (navigation): the bottom tab bar shown on the Upcoming and Completed screens.
+// UI layer (navigation): the bottom tab bar shown on the Upcoming, Map and Completed screens.
 // It lives with the navigation code because it reads and changes the back stack; each tab
 // screen puts it in its own Scaffold, so there are no nested Scaffolds.
 package com.anthony.sentiero.ui.nav
@@ -31,6 +31,13 @@ fun SentieroBottomBar(navController: NavController) {
             onClick = { navController.openTab(Upcoming) },
             icon = { Icon(painterResource(R.drawable.ic_hiking), contentDescription = null) },
             label = { Text(stringResource(R.string.tab_upcoming)) },
+            colors = colors,
+        )
+        NavigationBarItem(
+            selected = destination?.hasRoute<Landmarks>() == true,
+            onClick = { navController.openTab(Landmarks) },
+            icon = { Icon(painterResource(R.drawable.ic_map), contentDescription = null) },
+            label = { Text(stringResource(R.string.tab_map)) },
             colors = colors,
         )
         NavigationBarItem(

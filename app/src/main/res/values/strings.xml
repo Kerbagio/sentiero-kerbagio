@@ -9,6 +9,7 @@
 
     <!-- Tabs and Completed (2.5) -->
     <string name="tab_upcoming">Upcoming</string>
+    <string name="tab_map">Map</string>
     <string name="tab_completed">Completed</string>
     <string name="completed_empty">No completed hikes yet. When a hike is over, open it and tap Mark as done: your notes and anything you forgot land here.</string>
     <string name="go_to_upcoming">Go to Upcoming</string>
@@ -21,6 +22,18 @@
     <string name="notes_heading">Notes</string>
     <string name="mark_as_done">Mark as done</string>
     <string name="mark_as_done_when_back">when you\'re back</string>
+
+    <!-- Landmark map (2.18) -->
+    <string name="map_heading">Famous hiking spots</string>
+    <!-- "North Lebanon · 4 trails" -->
+    <plurals name="map_spot_meta">
+        <item quantity="one">%1$s · %2$d trail</item>
+        <item quantity="other">%1$s · %2$d trails</item>
+    </plurals>
+    <string name="trail_km">%1$s km</string>
+    <string name="plan_a_hike_here">Plan a hike here</string>
+    <string name="map_failed">Couldn\'t load the map. The list below still works.</string>
+    <string name="trail_attribution">Trail data © OpenStreetMap contributors. Lines can be out of date: check the route locally before you go.</string>
 
     <!-- Mark as done (2.6) -->
     <string name="how_did_it_go">How did it go?</string>
