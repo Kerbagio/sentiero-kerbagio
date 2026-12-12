@@ -159,10 +159,10 @@ No planned work was done this week. 2.1 had already been built on 14 Nov; 2.2-2.
 - [x] 2.11 Same-route note; tag `p2-complete` (2 h) *(Accept 1-4 checked on the phone over adb Sat 5 Dec on throwaway hikes, then deleted; JournalRulesTest 4/4, 71/71 JVM tests)*
 - [x] 2.18 Capture script `tools/fetch_trails.py` + `landmarks_seed.json` → `assets/landmarks.json` (2 h) *(captured Sat 12 Dec: 10 spots, 16 different trails, 97 KB)*
 - [x] 2.18 `Landmarks.kt` rules, `AssetLandmarkRepository` + LandmarkDataTest ×4, TrailRulesTest ×3 (2 h) *(78/78 JVM tests)*
-- [ ] 2.18 MapLibre dependency, `MapLibreView` (AndroidView + lifecycle), marker and trail layers, marker taps, hill shading (4.5 h)
-- [ ] 2.18 Landmark rows, the trail sheet, the tile error state + LandmarkMapViewModelTest ×2 (2 h)
-- [ ] 2.18 Map tab, `HikeForm(landmarkId)` prefill + HikeFormViewModelTest ×1 (1.5 h)
-- [ ] 2.18 README (Map tab, MapLibre + OpenFreeMap, OSM data and how to refresh it) + attribution check (0.5 h)
+- [x] 2.18 MapLibre dependency, `MapLibreView` (AndroidView + lifecycle), marker and trail layers, marker taps, hill shading (4.5 h)
+- [x] 2.18 Landmark rows, the trail sheet, the tile error state + LandmarkMapViewModelTest ×2 (2 h)
+- [x] 2.18 Map tab, `HikeForm(landmarkId)` prefill + HikeFormViewModelTest ×1 (1.5 h)
+- [x] 2.18 README (Map tab, MapLibre + OpenFreeMap, OSM data and how to refresh it) + attribution check (0.5 h) *(Accept 1-8 checked on the phone over adb Sat 12 Dec on a throwaway hike, then deleted; found and fixed: the spinner never ended offline; 81/81 JVM tests)*
 
 **Done when:** the demo sentence works: forgetting the headlamp at Chouf puts it first on the next hike's list. `p2-complete` is tagged. On the Map tab, tapping Qadisha lists its trails, a trail draws its line, and **Plan a hike here** opens a filled-in form whose hike shows the Qadisha forecast.
 

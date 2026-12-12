@@ -369,7 +369,7 @@ Value formatting (pure helpers, nulls shown as "–"):
 | 2.14 | Edit hike | P3 (dropped 3rd) | 4 h | todo | 2.3 |
 | 2.15 | Completed search | P3 (dropped 2nd) | 2 h | todo | 2.5 |
 | 2.16 | Evening-before reminder | P3 (dropped 1st) | 8 h | dropped 12 Dec | 2.6, 2.7, 2.14 |
-| 2.18 | Landmark map with trails (added 28 Nov) | P2+ (after `p2-complete`, before P3) | 12.5 h | todo | 2.3, 2.5 |
+| 2.18 | Landmark map with trails (added 28 Nov) | P2+ (after `p2-complete`, before P3) | 12.5 h | done 12 Dec | 2.3, 2.5 |
 | 2.17 | Final hardening, demo rehearsal, release | all | 5 h | todo | everything built |
 
 ## Dependency Graph
@@ -845,11 +845,11 @@ fun Landmark.toArea(): Area = Area(areaLabel(name, region, "Lebanon"), latitude,
 - **Route and tab:** `@Serializable object Landmarks`; the tab label is "Map" with the `map` icon, between Upcoming and Completed. `HikeForm` gains `landmarkId: String? = null`.
 - **`LandmarkMapViewModel`:** state `landmarks`, `selectedId: String?`, `selectedTrailId: Long?`, `tiles: Loading | Ready | Failed`. `selectedId` and `selectedTrailId` live in `SavedStateHandle`, so they survive rotation. Events: `select(id)`, `selectTrail(osmId)`, `dismiss()`, `tilesLoaded()`, `tilesFailed()`, `retryTiles()`.
 - **Screen `ui/map/LandmarkMapScreen.kt`**, in its own `Scaffold(bottomBar = SentieroBottomBar)`:
-  - The top ~55% is the map: `ui/map/MapLibreView.kt` wraps `MapView` in `AndroidView` and forwards the lifecycle (start / resume / pause / stop / destroy) with a `LifecycleEventObserver`. The camera opens on Lebanon. **No location layer, no "my location" button, no location permission.**
+  - The top ~55% is the map: `ui/map/MapLibreView.kt` wraps `MapView` in `AndroidView` and forwards the lifecycle (start / resume / pause / stop / destroy) with a `LifecycleEventObserver`. The camera opens on Lebanon, fitted to the spots so neighbouring markers don't overlap. **No location layer, no "my location" button, no location permission.**
   - Landmarks are a `CircleLayer` from one GeoJSON source. A tap calls `queryRenderedFeatures` on that layer and then `select(id)`. The selected trail is a `LineLayer`; the selected spot's other trails are a thinner line. The camera fits the selected trail's bounds.
   - Below the map: section head "Famous hiking spots", then one row per landmark with the name in `title` and "North Lebanon · 4 trails" in `body-small`. Rows and markers do the same thing, so every spot works with TalkBack and offline.
   - Selecting a spot opens a `ModalBottomSheet` (as the Mark-as-done sheet) with the name, one row per trail (`trailTitle` + "12.4 km" in tabular figures), the filled primary button **Plan a hike here**, and the attribution line.
-  - When tiles fail (`addOnDidFailLoadingMapListener`), the map area shows "Couldn't load the map. The list below still works." with [Retry], which reloads the style.
+  - When tiles fail (`addOnDidFailLoadingMapListener`), the map area shows "Couldn't load the map. The list below still works." with [Retry], which reloads the style. Offline, MapLibre reports nothing and waits, so 10 s without a style also counts as failed (found 12 Dec).
 - **Prefill:** **Plan a hike here** navigates to `HikeForm(landmarkId = id)`. `HikeFormViewModel` loads the landmark and starts with route name = landmark name and the area field in Picked state with `landmark.toArea()`. Date and difficulty stay empty, and Save works as usual. A missing id opens a blank form.
 - **README:** the Map tab, MapLibre + OpenFreeMap, the bundled OSM data and how to refresh it with `tools/fetch_trails.py`, and the attribution.
 
