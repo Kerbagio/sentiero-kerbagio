@@ -4,6 +4,7 @@
 package com.anthony.sentiero
 
 import android.app.Application
+import org.maplibre.android.MapLibre
 
 class SentieroApp : Application() {
     lateinit var container: AppContainer
@@ -11,5 +12,6 @@ class SentieroApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        MapLibre.getInstance(this) // must run before any map view is created (2.18)
     }
 }

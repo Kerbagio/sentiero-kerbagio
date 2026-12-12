@@ -3,8 +3,10 @@
 // "Plan a hike here". It draws LandmarkMapViewModel's state and passes taps back to it.
 package com.anthony.sentiero.ui.map
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,14 +16,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.background
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -34,6 +37,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.anthony.sentiero.R
@@ -70,6 +74,7 @@ fun LandmarkMapScreen(
         bottomBar = bottomBar,
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+            MapArea(state, viewModel, modifier = Modifier.fillMaxWidth().weight(0.55f))
             LazyColumn(modifier = Modifier.fillMaxWidth().weight(0.45f)) {
                 item {
                     Text(
@@ -99,6 +104,30 @@ fun LandmarkMapScreen(
             },
             onDismiss = viewModel::dismiss,
         )
+    }
+}
+
+/** The map, a spinner until its style has loaded, or the error with Retry. */
+@Composable
+private fun MapArea(state: LandmarkMapUiState, viewModel: LandmarkMapViewModel, modifier: Modifier) {
+    Box(contentAlignment = Alignment.Center, modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainer)) {
+        if (state.tiles == MapTiles.Failed) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
+                Text(stringResource(R.string.map_failed), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+                TextButton(onClick = viewModel::retryTiles) { Text(stringResource(R.string.retry)) }
+            }
+        } else {
+            MapLibreView(
+                landmarks = state.landmarks,
+                selected = state.selected,
+                selectedTrailId = state.selectedTrailId,
+                onSpotClick = viewModel::select,
+                onLoaded = viewModel::tilesLoaded,
+                onFailed = viewModel::tilesFailed,
+                modifier = Modifier.fillMaxSize(),
+            )
+            if (state.tiles == MapTiles.Loading) CircularProgressIndicator()
+        }
     }
 }
 
