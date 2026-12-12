@@ -13,7 +13,11 @@ object Upcoming
 object Completed // 2.5: the trail journal
 
 @Serializable
-data class HikeForm(val editId: String? = null) // editId stays unused until "Edit hike" (P3)
+object Landmarks // 2.18: the "Map" tab
+
+/** editId stays unused until "Edit hike" (P3); landmarkId is the spot to fill in, from the map (2.18). */
+@Serializable
+data class HikeForm(val editId: String? = null, val landmarkId: String? = null)
 
 /** The flags come from Save (2.9): play the arrival tint, or say the last hike was gone. */
 @Serializable
