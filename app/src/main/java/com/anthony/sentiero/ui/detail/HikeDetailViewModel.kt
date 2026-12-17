@@ -81,6 +81,7 @@ sealed interface ForecastPanelUi {
 sealed interface HikeDetailEvent {
     data class Deleted(val item: PackingItem) : HikeDetailEvent // "<label> deleted." + Undo
     data object SaveFailed : HikeDetailEvent                     // "Couldn't save. Try again."
+    data object MovedBack : HikeDetailEvent                      // 2.12: "Moved back to Upcoming."
 }
 
 class HikeDetailViewModel(
@@ -215,6 +216,18 @@ class HikeDetailViewModel(
         viewModelScope.launch {
             try {
                 repo.reopenHike(hikeId)
+            } catch (e: SQLiteException) {
+                _events.send(HikeDetailEvent.SaveFailed)
+            }
+        }
+    }
+
+    /** 2.12, from the journal's ⋮ menu: notes and Forgot flags stay; Room re-emits and the screen turns back into upcoming mode. */
+    fun moveBack() {
+        viewModelScope.launch {
+            try {
+                repo.reopenHike(hikeId)
+                _events.send(HikeDetailEvent.MovedBack)
             } catch (e: SQLiteException) {
                 _events.send(HikeDetailEvent.SaveFailed)
             }

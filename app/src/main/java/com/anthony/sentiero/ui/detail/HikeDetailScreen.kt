@@ -140,6 +140,8 @@ fun HikeDetailScreen(
                 }
                 HikeDetailEvent.SaveFailed ->
                     snackbarHostState.showSnackbar(context.getString(R.string.save_failed))
+                HikeDetailEvent.MovedBack ->
+                    snackbarHostState.showSnackbar(context.getString(R.string.moved_back_to_upcoming))
             }
         }
     }
@@ -168,13 +170,24 @@ fun HikeDetailScreen(
                     }
                 },
                 actions = {
-                    // The ⋮ menu, in upcoming and journal mode alike. 2.12 and 2.14 add their items here.
-                    if (state is HikeDetailUiState.Content) {
+                    // The ⋮ menu, in upcoming and journal mode alike. 2.14 adds Edit hike here.
+                    val menuState = state
+                    if (menuState is HikeDetailUiState.Content) {
                         Box {
                             IconButton(onClick = { menuOpen = true }) {
                                 Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more_options))
                             }
                             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                                if (menuState.journal) {
+                                    // 2.12: journal mode only. We stay on this screen.
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.move_back_to_upcoming)) },
+                                        onClick = {
+                                            menuOpen = false
+                                            viewModel.moveBack()
+                                        },
+                                    )
+                                }
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.delete)) },
                                     onClick = {
