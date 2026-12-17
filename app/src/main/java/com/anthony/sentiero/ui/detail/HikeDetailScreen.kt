@@ -99,6 +99,7 @@ fun HikeDetailScreen(
     val today = remember { LocalDate.now() } // only for date labels; the ViewModel decides with its clock
     var showAddArea by rememberSaveable { mutableStateOf(false) }
     var sheetFor by rememberSaveable { mutableStateOf<String?>(null) } // an open sheet survives rotation
+    var editingJournal by rememberSaveable { mutableStateOf(false) }   // 2.13: the sheet saves without marking done
     var menuOpen by remember { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -155,7 +156,10 @@ fun HikeDetailScreen(
             val s = state
             if (s is HikeDetailUiState.Content && s.canMarkDone) {
                 Button(
-                    onClick = { sheetFor = viewModel.hikeId },
+                    onClick = {
+                        editingJournal = false
+                        sheetFor = viewModel.hikeId
+                    },
                     shape = MaterialTheme.shapes.medium,
                     modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp),
                 ) { Text(stringResource(R.string.mark_as_done)) }
@@ -241,6 +245,14 @@ fun HikeDetailScreen(
                                 color = if (s.notes == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                                 fontStyle = if (s.notes == null) FontStyle.Italic else FontStyle.Normal,
                             )
+                            // 2.13: the same sheet, saved without a snackbar; the hike stays in Completed.
+                            TextButton(
+                                onClick = {
+                                    editingJournal = true
+                                    sheetFor = viewModel.hikeId
+                                },
+                                contentPadding = PaddingValues(horizontal = 0.dp),
+                            ) { Text(stringResource(R.string.edit_journal)) }
                         }
                         s.sameRoute?.let { note -> SameRouteRow(note, onClick = { onOpenHike(note.hikeId) }) }
                         // DR-1B order: title, date line, forecast panel, then packing.
@@ -331,6 +343,7 @@ fun HikeDetailScreen(
 
     MarkDoneSheetHost(
         hikeId = sheetFor,
+        markDone = !editingJournal,
         onClose = { sheetFor = null },
         onSaved = { _, markDone ->
             if (markDone) scope.launch {

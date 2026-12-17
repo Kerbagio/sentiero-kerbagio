@@ -63,6 +63,7 @@
     <string name="moved_to_completed">Moved to Completed.</string>
     <string name="moved_back_to_upcoming">Moved back to Upcoming.</string>
     <string name="move_back_to_upcoming">Move back to Upcoming</string>
+    <string name="edit_journal">Edit journal</string>
 
     <!-- Delete hike (2.7) -->
     <string name="more_options">More options</string>

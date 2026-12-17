@@ -1,5 +1,5 @@
 // UI layer (component): the Mark-as-done bottom sheet ("How did it go?"), shared by the hike
-// detail and the Upcoming row. It draws MarkDoneViewModel's draft; every way of closing it with
+// detail and the Upcoming row, and reused by Edit journal (2.13) with markDone = false. It draws MarkDoneViewModel's draft; every way of closing it with
 // unsaved changes (swipe, Back, scrim tap) asks "Discard your notes?" first (DR-2E).
 package com.anthony.sentiero.ui.detail
 
@@ -57,11 +57,17 @@ import com.anthony.sentiero.R
  * the saved data.
  */
 @Composable
-fun MarkDoneSheetHost(hikeId: String?, onClose: () -> Unit, onSaved: (hikeId: String, markDone: Boolean) -> Unit) {
+fun MarkDoneSheetHost(
+    hikeId: String?,
+    onClose: () -> Unit,
+    onSaved: (hikeId: String, markDone: Boolean) -> Unit,
+    markDone: Boolean = true, // false = Edit journal (2.13): same sheet, completedAt unchanged
+) {
     if (hikeId == null) return
     val viewModel: MarkDoneViewModel = viewModel(key = "markDone-$hikeId", factory = MarkDoneViewModel.factory(hikeId))
     MarkDoneSheet(
         viewModel = viewModel,
+        markDone = markDone,
         onClose = {
             viewModel.reset()
             onClose()
@@ -76,7 +82,7 @@ fun MarkDoneSheetHost(hikeId: String?, onClose: () -> Unit, onSaved: (hikeId: St
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MarkDoneSheet(viewModel: MarkDoneViewModel, onClose: () -> Unit, onSaved: (Boolean) -> Unit) {
+private fun MarkDoneSheet(viewModel: MarkDoneViewModel, markDone: Boolean, onClose: () -> Unit, onSaved: (Boolean) -> Unit) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     var askDiscard by rememberSaveable { mutableStateOf(false) }
     val hasChanges by rememberUpdatedState(ui.hasChanges)
@@ -168,7 +174,7 @@ private fun MarkDoneSheet(viewModel: MarkDoneViewModel, onClose: () -> Unit, onS
                 Text(stringResource(R.string.save_failed), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
             }
             Button(
-                onClick = { viewModel.save(markDone = true) },
+                onClick = { viewModel.save(markDone) },
                 enabled = ui.loaded,
                 shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth(),
