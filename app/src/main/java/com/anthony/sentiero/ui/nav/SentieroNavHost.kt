@@ -51,13 +51,19 @@ fun SentieroNavHost() {
             )
         }
         composable<HikeForm> { entry ->
+            val route = entry.toRoute<HikeForm>()
             HikeFormScreen(
-                viewModel = viewModel(factory = HikeFormViewModel.factory(entry.toRoute<HikeForm>().trailId)),
+                viewModel = viewModel(factory = HikeFormViewModel.factory(route.trailId, route.editId)),
                 onBack = { navController.navigateUp() },
-                // Open the new hike and remove the form, so Back goes to Upcoming (or the Map tab).
                 onSaved = { saved ->
-                    navController.navigate(HikeDetail(saved.id, saved.fromLastHike, saved.fellBackToBasics)) {
-                        popUpTo<HikeForm> { inclusive = true }
+                    if (route.editId != null) {
+                        // Edit hike (2.14): back to the hike's detail, which Room has already updated.
+                        navController.navigateUp()
+                    } else {
+                        // Open the new hike and remove the form, so Back goes to Upcoming (or the Map tab).
+                        navController.navigate(HikeDetail(saved.id, saved.fromLastHike, saved.fellBackToBasics)) {
+                            popUpTo<HikeForm> { inclusive = true }
+                        }
                     }
                 },
             )
@@ -69,6 +75,7 @@ fun SentieroNavHost() {
                 onBack = { navController.navigateUp() },
                 // A new entry on top, so Back returns to the hike that showed the note.
                 onOpenHike = { id -> navController.navigate(HikeDetail(id)) },
+                onEditHike = { navController.navigate(HikeForm(editId = route.id)) },
                 fromLastHike = route.fromLastHike,
                 fellBackToBasics = route.fellBackToBasics,
             )

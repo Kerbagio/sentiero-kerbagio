@@ -1,5 +1,6 @@
-// UI layer (screen): the New hike form. It shows HikeFormViewModel's state and sends
-// every change back to it; the only state kept here is whether the date dialog is open.
+// UI layer (screen): the New hike form, and the Edit hike form (2.14) when the ViewModel is editing.
+// It shows HikeFormViewModel's state and sends every change back to it; the only state kept
+// here is whether the date dialog is open.
 package com.anthony.sentiero.ui.form
 
 import androidx.compose.foundation.layout.Arrangement
@@ -72,6 +73,11 @@ fun HikeFormScreen(
 
     val saveFailedText = stringResource(R.string.save_failed)
 
+    // 2.14: the hike being edited was deleted meanwhile, so there is nothing to edit.
+    LaunchedEffect(state.editTargetGone) {
+        if (state.editTargetGone) onBack()
+    }
+
     // Show "Couldn't save" once, then tell the ViewModel it was seen.
     LaunchedEffect(state.saveFailed) {
         if (state.saveFailed) {
@@ -84,7 +90,7 @@ fun HikeFormScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.new_hike)) },
+                title = { Text(stringResource(if (state.isEditing) R.string.edit_hike else R.string.new_hike)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
@@ -141,6 +147,14 @@ fun HikeFormScreen(
                     ) { Text(difficulty.label) }
                 }
             }
+            if (state.isEditing) {
+                // 2.14, answer 3: the list was made when the hike was created and stays as it is.
+                Text(
+                    stringResource(R.string.difficulty_keeps_list),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
 
             // Row order (DR Pass 1): name, date, difficulty, area, list, Save.
             AreaSearchField(
@@ -153,15 +167,17 @@ fun HikeFormScreen(
                 unpickedHint = stringResource(R.string.area_unpicked_hint),
             )
 
-            Text(stringResource(R.string.list_starts_from), style = MaterialTheme.typography.labelLarge)
-            ListSourceChips(state, onPick = viewModel::onListSourcePicked)
+            if (!state.isEditing) { // an existing hike already has its list
+                Text(stringResource(R.string.list_starts_from), style = MaterialTheme.typography.labelLarge)
+                ListSourceChips(state, onPick = viewModel::onListSourcePicked)
+            }
 
             Button(
                 onClick = { viewModel.save(onSaved) },
                 enabled = state.canSave,
                 shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(R.string.save_hike)) }
+            ) { Text(stringResource(if (state.isEditing) R.string.save_changes else R.string.save_hike)) }
         }
     }
 

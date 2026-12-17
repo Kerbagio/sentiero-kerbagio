@@ -44,6 +44,11 @@ class FakeTripRepository(
         return CreateResult("new-hike", fellBackToTemplate = false)
     }
 
+    val updatedHikes = mutableListOf<Hike>()
+    override suspend fun updateHike(id: String, routeName: String, date: LocalDate, difficulty: Difficulty, area: Area?) {
+        updatedHikes += Hike(id, routeName, date, difficulty, area)
+    }
+
     override suspend fun setArea(id: String, area: Area) {
         hike.value = hike.value?.copy(area = area)
     }

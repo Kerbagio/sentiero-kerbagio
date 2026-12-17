@@ -1,8 +1,9 @@
 // JVM test for HikeFormViewModel's Save with fake repositories instead of Room and the network.
 // Card: protects=typed-but-unpicked area text never becomes an area, and a picked area is saved
 // (DR-2D, rule 17); "Last hike" is preselected when a completed hike exists and Save copies it
-// (CEO-6, rule 3); a trail from the map fills in the name, difficulty and area (2.18); fails_when=the typed text is saved as an area, the picked area is lost, the
-// basics chip stays selected, or Save ignores the selected chip;
+// (CEO-6, rule 3); a trail from the map fills in the name, difficulty and area (2.18); Edit hike prefills
+// the stored hike and saves its area unchanged (2.14); fails_when=the typed text is saved as an area, the picked area is lost, the
+// basics chip stays selected, Save ignores the selected chip, or editing creates a hike or drops the area;
 // no_claim=Room writes the three columns (instrumented tests cover the database)
 package com.anthony.sentiero.ui.form
 
@@ -105,5 +106,28 @@ class HikeFormViewModelTest {
         assertEquals(null, fromMap.uiState.value.date) // still the user's to pick
         assertEquals("", unknown.uiState.value.routeName)
         assertEquals(null, unknown.areaSearch.pickedArea)
+    }
+
+    @Test
+    fun editModePrefillsAndSavesTheStoredAreaUnchanged() = runTest(dispatcher) {
+        val bsharri = Area("Bsharri, North Lebanon", 34.25, 36.01)
+        val stored = Hike("hike", "Qadisha Valley", LocalDate.of(2026, 12, 19), Difficulty.EASY, area = bsharri)
+        val repo = FakeTripRepository(hike = stored)
+        val viewModel = HikeFormViewModel(repo, FakeWeatherRepository(), FakeTrailRepository(), editId = "hike")
+        advanceUntilIdle()
+
+        val ui = viewModel.uiState.value
+        assertEquals(true, ui.isEditing)
+        assertEquals(listOf("Qadisha Valley", LocalDate.of(2026, 12, 19), Difficulty.EASY), listOf(ui.routeName, ui.date, ui.difficulty))
+        assertEquals(bsharri, viewModel.areaSearch.pickedArea)
+
+        viewModel.onDifficultyPicked(Difficulty.HARD)
+        var saved: SavedHike? = null
+        viewModel.save { saved = it }
+        advanceUntilIdle()
+
+        assertEquals(listOf(stored.copy(difficulty = Difficulty.HARD)), repo.updatedHikes)
+        assertEquals(emptyList<Area?>(), repo.createdAreas) // nothing was created
+        assertEquals("hike", saved?.id)
     }
 }

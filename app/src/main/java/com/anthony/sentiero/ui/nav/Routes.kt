@@ -15,7 +15,7 @@ object Completed // 2.5: the trail journal
 @Serializable
 object TrailMap // 2.18: the "Map" tab
 
-/** editId stays unused until "Edit hike" (P3); trailId is the trail to fill in, from the map (2.18). */
+/** editId is the hike to edit ("Edit hike", 2.14); trailId is the trail to fill in, from the map (2.18). */
 @Serializable
 data class HikeForm(val editId: String? = null, val trailId: String? = null)
 

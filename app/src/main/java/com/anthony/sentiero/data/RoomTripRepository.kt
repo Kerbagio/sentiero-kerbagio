@@ -87,6 +87,9 @@ class RoomTripRepository(
         }
     }
 
+    override suspend fun updateHike(id: String, routeName: String, date: LocalDate, difficulty: Difficulty, area: Area?) =
+        tripDao.updateDetails(id, routeName.trim(), date, difficulty, area?.label, area?.latitude, area?.longitude)
+
     override suspend fun setArea(id: String, area: Area) =
         tripDao.setArea(id, area.label, area.latitude, area.longitude)
 

@@ -8,7 +8,9 @@ import androidx.room.Embedded
 import androidx.room.Insert
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
+import com.anthony.sentiero.domain.Difficulty
 import java.time.Instant
+import java.time.LocalDate
 
 /** A completed trip plus its item and forgotten counts, filled by one query (2.5). */
 data class CompletedSummaryRow(
@@ -81,4 +83,14 @@ interface TripDao {
     /** The three area columns are always written together (Add area, 2.4). */
     @Query("UPDATE trips SET area_label = :label, latitude = :lat, longitude = :lon WHERE id = :id")
     suspend fun setArea(id: String, label: String?, lat: Double?, lon: Double?)
+
+    /** Edit hike (2.14): the details only, never the list. A null area clears all three columns. */
+    @Query(
+        """UPDATE trips SET route_name = :routeName, date = :date, difficulty = :difficulty,
+           area_label = :label, latitude = :lat, longitude = :lon WHERE id = :id"""
+    )
+    suspend fun updateDetails(
+        id: String, routeName: String, date: LocalDate, difficulty: Difficulty,
+        label: String?, lat: Double?, lon: Double?,
+    )
 }

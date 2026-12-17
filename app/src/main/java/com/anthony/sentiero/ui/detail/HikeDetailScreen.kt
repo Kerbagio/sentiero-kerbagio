@@ -88,6 +88,7 @@ fun HikeDetailScreen(
     viewModel: HikeDetailViewModel,
     onBack: () -> Unit,
     onOpenHike: (String) -> Unit,      // 2.11: the same-route note opens that journal entry
+    onEditHike: () -> Unit,            // 2.14: the ⋮ menu's "Edit hike" opens the form in edit mode
     fromLastHike: Boolean = false,     // 2.9: the list was just copied from the last hike
     fellBackToBasics: Boolean = false, // 2.9: the last hike was gone, so the template was used
 ) {
@@ -174,7 +175,7 @@ fun HikeDetailScreen(
                     }
                 },
                 actions = {
-                    // The ⋮ menu, in upcoming and journal mode alike. 2.14 adds Edit hike here.
+                    // The ⋮ menu, in upcoming and journal mode alike.
                     val menuState = state
                     if (menuState is HikeDetailUiState.Content) {
                         Box {
@@ -182,6 +183,16 @@ fun HikeDetailScreen(
                                 Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more_options))
                             }
                             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                                if (!menuState.journal) {
+                                    // 2.14: upcoming mode only; a completed hike's details are its history.
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.edit_hike)) },
+                                        onClick = {
+                                            menuOpen = false
+                                            onEditHike()
+                                        },
+                                    )
+                                }
                                 if (menuState.journal) {
                                     // 2.12: journal mode only. We stay on this screen.
                                     DropdownMenuItem(

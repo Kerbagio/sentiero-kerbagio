@@ -105,6 +105,10 @@
     <string name="same_route_note">You hiked this on %1$s: “%2$s”</string>
     <string name="open_journal_entry">Open journal entry</string>
     <string name="save_hike">Save hike</string>
+    <!-- Edit hike (2.14) -->
+    <string name="edit_hike">Edit hike</string>
+    <string name="save_changes">Save changes</string>
+    <string name="difficulty_keeps_list">Changing difficulty doesn\'t change your list.</string>
     <string name="save_failed">Couldn\'t save. Try again.</string>
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>

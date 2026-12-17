@@ -4,6 +4,7 @@
 // Undo keeps the journal (2.6, T3, rule 5); a list started from the last hike puts its forgotten items
 // first, unpacked, with fresh flags, and a deleted source falls back to the template (2.9, rule 9, T6);
 // Edit journal keeps completedAt and removes only rows added after the hike (2.13, ENG-R10);
+// Edit hike changes the details and clears the area, and leaves the list untouched (2.14, answer 3);
 // fails_when=a write path skips a step, a failed save leaves half its writes, the copy loses order or
 // flags, or a deleted source gives an empty list; no_claim=real process death (in-memory database)
 package com.anthony.sentiero.data
@@ -13,6 +14,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.anthony.sentiero.data.local.SentieroDatabase
 import android.database.sqlite.SQLiteConstraintException
+import com.anthony.sentiero.domain.Area
 import com.anthony.sentiero.domain.Difficulty
 import com.anthony.sentiero.domain.JournalDraft
 import com.anthony.sentiero.domain.ListSource
@@ -208,6 +210,26 @@ class RoomTripRepositoryTest {
 
         assertTrue(result.fellBackToTemplate)
         assertEquals(templateFor(Difficulty.MODERATE), db.checklistDao().getItems(result.id).map { it.label })
+    }
+
+    @Test
+    fun updateHikeChangesTheDetailsAndLeavesTheItemsUntouched() = runTest {
+        val id = repo.createHike(
+            "Jabal Moussa Reserve", LocalDate.of(2026, 11, 21), Difficulty.EASY,
+            area = Area("Yahchouch, Keserwan", 34.03, 35.72),
+        ).id
+        val items = db.checklistDao().getItems(id)
+        repo.setPacked(items[0].id, true)
+        val before = db.checklistDao().getItems(id)
+
+        repo.updateHike(id, "  Jabal Moussa Loop ", LocalDate.of(2026, 12, 19), Difficulty.HARD, area = null)
+
+        val trip = db.tripDao().getTrip(id)!!
+        assertEquals("Jabal Moussa Loop", trip.routeName)
+        assertEquals(LocalDate.of(2026, 12, 19), trip.date)
+        assertEquals(Difficulty.HARD, trip.difficulty)
+        assertEquals(listOf(null, null, null), listOf(trip.areaLabel, trip.latitude, trip.longitude)) // R3-2
+        assertEquals(before, db.checklistDao().getItems(id)) // same rows, packed state and order (answer 3)
     }
 
     private companion object {

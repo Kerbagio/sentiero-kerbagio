@@ -175,7 +175,7 @@ No planned work was done this week. 2.1 had already been built on 14 Nov; 2.2-2.
 **Planned: ~17 h, plus what is left of 2.18** (was ~25 h; 2.16 dropped on 12 Dec)
 - [x] 2.12 Move back to Upcoming (P3) (1 h) *(Accept 1-2 checked on the phone over adb Thu 17 Dec on a throwaway hike, then deleted; 83/83 JVM tests)*
 - [x] 2.13 Edit journal (P3) (2 h) *(Accept 1-2 checked on the phone over adb Thu 17 Dec on a throwaway hike, then deleted; RoomTripRepositoryTest 9/9 on the phone, 83/83 JVM tests)*
-- [ ] 2.14 Edit hike (P3) (4 h)
+- [x] 2.14 Edit hike (P3) (4 h) *(Accept 1-3 checked on the phone over adb Thu 17 Dec on a throwaway hike, then deleted; also Back discards; RoomTripRepositoryTest 10/10 on the phone, 84/84 JVM tests)*
 - [ ] 2.15 Completed search (P3) (2 h)
 - ~~2.16 Evening-before reminder (P3) (8 h)~~ Dropped Sat 12 Dec (see the re-plan above)
 - [ ] 2.17 Accessibility: 10-minute TalkBack pass, 200% font, 48dp targets (1 h)

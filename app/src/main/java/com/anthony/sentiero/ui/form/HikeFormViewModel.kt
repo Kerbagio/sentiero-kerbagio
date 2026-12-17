@@ -2,6 +2,7 @@
 // lives in a ViewModel, the name, date, difficulty and area search survive rotation. It decides
 // when Save is allowed and asks the repository to create the hike, from the template or from
 // the last completed hike's list (2.9, rule 3). Opened from the map, it starts with that trail filled in (2.18).
+// With an editId it is the Edit hike form (2.14): it loads that hike once and saves its details, never its list.
 package com.anthony.sentiero.ui.form
 
 import android.database.sqlite.SQLiteException
@@ -24,6 +25,7 @@ import com.anthony.sentiero.ui.components.AreaSearchState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -43,6 +45,8 @@ data class HikeFormUiState(
     val saveFailed: Boolean = false, // true until the "Couldn't save" snackbar has been shown
     val lastHike: LastHikeOption? = null, // null: no completed hike, so only the basics chip shows (rule 12)
     val pickedLastHike: Boolean? = null,  // the user's tap; null until they choose
+    val isEditing: Boolean = false,       // 2.14: "Edit hike" title, "Save changes", no list chips
+    val editTargetGone: Boolean = false,  // 2.14: the hike was deleted, so the screen goes back
 ) {
     val canSave: Boolean
         get() = routeName.isNotBlank() && date != null && difficulty != null && !isSaving
@@ -57,9 +61,10 @@ class HikeFormViewModel(
     weather: WeatherRepository,
     trails: TrailRepository,
     trailId: String? = null, // set by the map's "Plan this hike"
+    private val editId: String? = null, // set by "Edit hike" (2.14)
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(HikeFormUiState())
+    private val _uiState = MutableStateFlow(HikeFormUiState(isEditing = editId != null))
     val uiState: StateFlow<HikeFormUiState> = _uiState.asStateFlow()
 
     fun onRouteNameChange(value: String) = _uiState.update { it.copy(routeName = value.take(MAX_ROUTE_NAME)) }
@@ -93,6 +98,16 @@ class HikeFormViewModel(
                 areaSearch.pick(trail.toArea())
             }
         }
+        // 2.14: read the hike once. Later changes in Room don't overwrite what the user is typing.
+        if (editId != null) viewModelScope.launch {
+            val hike = repo.observeHike(editId).first()
+            if (hike == null) {
+                _uiState.update { it.copy(editTargetGone = true) }
+                return@launch
+            }
+            _uiState.update { it.copy(routeName = hike.routeName, date = hike.date, difficulty = hike.difficulty) }
+            hike.area?.let { areaSearch.pick(it) } // kept as it is unless cleared or picked again (R3-2)
+        }
     }
 
     /** Creates the hike, then calls [onSaved] so the screen can open it. */
@@ -102,6 +117,12 @@ class HikeFormViewModel(
         _uiState.update { it.copy(isSaving = true) } // set before the save starts, not inside it
         viewModelScope.launch {
             try {
+                if (editId != null) {
+                    // Only the details change; the list stays exactly as it was (answer 3).
+                    repo.updateHike(editId, s.routeName, s.date!!, s.difficulty!!, areaSearch.pickedArea)
+                    onSaved(SavedHike(editId, fromLastHike = false, fellBackToBasics = false))
+                    return@launch
+                }
                 // Save never waits on the network: only an already picked area is saved.
                 val source = s.lastHike?.takeIf { s.startsFromLastHike }
                     ?.let { ListSource.LastHike(it.id) } ?: ListSource.Template
@@ -127,11 +148,11 @@ class HikeFormViewModel(
         const val MAX_ROUTE_NAME = 80
         const val SHOW_COUNTER_FROM = 64 // the counter appears only near the limit (DR-6A)
 
-        fun factory(trailId: String?): ViewModelProvider.Factory = viewModelFactory {
+        fun factory(trailId: String?, editId: String? = null): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as SentieroApp
                 HikeFormViewModel(
-                    app.container.tripRepository, app.container.weatherRepository, app.container.trailRepository, trailId,
+                    app.container.tripRepository, app.container.weatherRepository, app.container.trailRepository, trailId, editId,
                 )
             }
         }

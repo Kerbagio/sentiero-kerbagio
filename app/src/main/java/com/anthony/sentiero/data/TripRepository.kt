@@ -32,6 +32,12 @@ interface TripRepository {
         area: Area? = null, source: ListSource = ListSource.Template,
     ): CreateResult
 
+    /**
+     * Edit hike (2.14): saves the name, date, difficulty and area as given ([area] null = no area).
+     * The packing list is never touched, even when the difficulty changes (answer 3).
+     */
+    suspend fun updateHike(id: String, routeName: String, date: LocalDate, difficulty: Difficulty, area: Area?)
+
     /** Gives an existing hike its area (the Add-area sheet on the detail screen). */
     suspend fun setArea(id: String, area: Area)
 
