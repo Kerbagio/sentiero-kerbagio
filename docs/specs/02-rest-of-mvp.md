@@ -370,6 +370,7 @@ Value formatting (pure helpers, nulls shown as "–"):
 | 2.15 | Completed search | P3 (dropped 2nd) | 2 h | built 19 Dec | 2.5 |
 | 2.16 | Evening-before reminder | P3 (dropped 1st) | 8 h | dropped 12 Dec, back in scope and built 19 Dec | 2.6, 2.7, 2.14 |
 | 2.18 | Landmark map with trails (added 28 Nov) | P2+ (after `p2-complete`, before P3) | 12.5 h | done 12 Dec | 2.3, 2.5 |
+| 2.19 | Share hike (added 20 Dec) | P3 | 1 h | todo | 2.1, 2.3 |
 | 2.17 | Final hardening, demo rehearsal, release | all | 5 h | todo | everything built |
 
 ## Dependency Graph
@@ -1042,6 +1043,26 @@ fun reminderRow(reminderOn: Boolean, fireAt: ZonedDateTime?, notificationsEnable
 - `ReminderRow.Blocked` carries `reminderOn`, because its switch shows the stored value.
 - [Open settings] sits on the same line as the switch: below it, it appeared under the phone's navigation bar.
 - A tap on the notification opens Upcoming, or the screen the user left if the app is still open, so a half-filled form isn't lost.
+
+### 2.19 Share hike (P3 · added 20 Dec)
+Send a planned hike to friends through any app on the phone. It adds an implicit intent, one of the course's Android concepts.
+
+**Build**
+- **`ui/detail/ShareHike.kt`:**
+  - `shareText(title, dateLine, near, packHeading, items)`: pure Kotlin, so the message is tested on the JVM. No area or an empty list leaves its part out.
+  - `shareHike(context, hike)`: `ACTION_SEND` with `text/plain`, through `Intent.createChooser`.
+- **⋮ menu**, upcoming mode only: "Share hike", after "Edit hike". A completed hike has no Share, so journal notes are never sent.
+- The message lists every item, packed or not: friends need the whole list, not your progress.
+- No new permission and no new dependency.
+
+**Accept**
+1. ⋮ → Share hike opens Android's share sheet with the route, date, difficulty, area and items.
+2. A hike without an area or with an empty list shares without those lines.
+3. A completed hike's ⋮ menu has no Share hike.
+
+**Tests:** `ShareHikeTest` +2: the full message; no area and no items.
+
+**Effort:** 1 h.
 
 ### 2.17 Final hardening, demo rehearsal, release (all · D1, D8, D9, T11, R3-20, R3-25, R3-26)
 **Build / do**

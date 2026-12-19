@@ -186,12 +186,14 @@ No planned work was done this week. 2.1 had already been built on 14 Nov; 2.2-2.
 
 **Done when:** 2.12-2.14 are ticked.
 
-## Week 8 — Mon 21 – Sun 27 Dec · The last two features
-**Planned: 10 h** (can start on the weekend of 19-20 Dec)
+## Week 8 — Mon 21 – Sun 27 Dec · The last features
+**Planned: 11 h** (can start on the weekend of 19-20 Dec)
 - [x] 2.15 Completed search (P3) (2 h) *(Accept 1-3 checked on the phone over adb Sat 19 Dec, with 2 hikes in a temporary copy of the app; also rotation and the Search key; 87/87 JVM tests)*
 - [x] 2.16 Evening-before reminder (P3) (8 h) *(Accept 1-6 checked on the phone (Android 14) over adb Sat 19 Dec in a temporary copy of the app with an adjustable clock; Mark as done and date moves covered by RoomTripRepositoryTest; found and fixed: Open settings appeared under the navigation bar; Accept 7, Android 8-12, not checked: no such device; 19/19 tests on the phone, 92/92 JVM tests)*
 
-**Done when:** both Accept lists in Spec 2 pass.
+- [ ] 2.19 Share hike (P3, added 20 Dec) (1 h)
+
+**Done when:** the three Accept lists in Spec 2 pass.
 
 **Top risk:** the reminder touches the permission prompt, WorkManager timing and every path that changes a hike.
 
