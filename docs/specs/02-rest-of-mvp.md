@@ -370,7 +370,7 @@ Value formatting (pure helpers, nulls shown as "–"):
 | 2.15 | Completed search | P3 (dropped 2nd) | 2 h | built 19 Dec | 2.5 |
 | 2.16 | Evening-before reminder | P3 (dropped 1st) | 8 h | dropped 12 Dec, back in scope and built 19 Dec | 2.6, 2.7, 2.14 |
 | 2.18 | Landmark map with trails (added 28 Nov) | P2+ (after `p2-complete`, before P3) | 12.5 h | done 12 Dec | 2.3, 2.5 |
-| 2.19 | Share hike (added 20 Dec) | P3 | 1 h | todo | 2.1, 2.3 |
+| 2.19 | Share hike (added 20 Dec) | P3 | 1 h | built 20 Dec | 2.1, 2.3 |
 | 2.17 | Final hardening, demo rehearsal, release | all | 5 h | todo | everything built |
 
 ## Dependency Graph

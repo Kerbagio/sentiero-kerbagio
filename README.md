@@ -21,6 +21,7 @@ The demonstrated feature: **create a hike, complete its packing items, and see t
 - **Search the journal:** with 3 or more completed hikes, a search field at the top of Completed filters them as you type, by route name or notes, in capitals or not. Nothing found says so and offers **Clear**.
 - **Delete a hike:** the ⋮ menu on a hike's screen deletes it, with its packing list and notes, after a confirmation.
 - **Edit a hike:** an upcoming hike's ⋮ menu has **Edit hike**, which opens the form filled in, to change the route name, date, difficulty or area. The packing list stays exactly as it is, even when the difficulty changes; a new date or area fetches a new forecast, and clearing the area removes it. Back leaves without saving.
+- **Share a hike:** an upcoming hike's ⋮ menu has **Share hike**, which opens Android's share sheet with the route, date, difficulty, area and what to bring, ready to send through any app. A completed hike has no Share, so your notes stay private.
 - **Move back to Upcoming:** on a completed hike, the ⋮ menu also has "Move back to Upcoming". The hike returns to Upcoming in date order and keeps its notes and what you forgot.
 - **Edit journal:** a completed hike shows **Edit journal** under its notes. It opens the same "How did it go?" sheet to change the notes and what you forgot; items added after the hike can be removed with ✕, the list's own items can't. The hike keeps its place in Completed.
 - **Area (optional)** on the New hike form: type a village or town and pick the right match from Open-Meteo's place search (for example "Bsharri, North Lebanon"). Results appear as you type, a moment after you stop (from 2 letters); Search on the keyboard searches at once. The search covers Lebanon only and understands how Lebanese names are really written: it tries what you typed, then the known spelling of 7,619 variants ("Bcharre", "Becharre" or "Besherri" find Bsharri; "Baskinta" finds Beskinta; "Jbeil" finds Byblos), then a sound-alike match for spellings in no list ("Beskenta" finds Beskinta). Places Open-Meteo doesn't list, like Laqlouq, Jeita or Qadisha Valley, come from a small built-in list with coordinates and get a forecast like any other area. The hike saves the area for its forecast. Without a pick, the hike still saves, just without an area. Offline, the field shows "Couldn't search right now." with Retry.
@@ -52,7 +53,7 @@ From the command line instead:
 ```
 ./gradlew test                  # JVM unit tests: TemplatesTest, HikeDetailViewModelTest, HikeFormViewModelTest, PlaceTest, ForecastCardPolicyTest, ForecastFormatTest, PlaceAliasesTest, ExtraPlacesTest, PlaceSkeletonTest, DateLabelsTest, CompletedRowTest, CompletedViewModelTest, MarkDoneViewModelTest,
                                 #   AreaSearchStateTest, SuggestionRulesTest, JsonFixturesTest, WeatherRepositoryTest, JournalRulesTest,
-                                #   ReminderTimeTest, ReminderRowTest, TrailRulesTest, TrailDataTest, TrailMapViewModelTest (all offline: saved JSON + fakes)
+                                #   ReminderTimeTest, ReminderRowTest, ShareHikeTest, TrailRulesTest, TrailDataTest, TrailMapViewModelTest (all offline: saved JSON + fakes)
 ./gradlew connectedAndroidTest  # on a device: TripDaoTest, RoomTripRepositoryTest
 ```
 
