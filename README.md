@@ -17,6 +17,7 @@ The demonstrated feature: **create a hike, complete its packing items, and see t
 - **Saved on the phone:** hikes and ticks are stored in a Room (SQLite) database, so they survive closing or force-stopping the app. Only the area search and the forecast need internet. The °C | °F choice is a small setting, so it is saved with Preferences DataStore instead.
 - Since the midterm: you can add your own items, and delete items with Undo.
 - **Completed tab (the trail journal):** a bottom bar switches between Upcoming and Completed. Completed lists finished hikes, newest first, with two lines of notes and what you forgot ("Forgot: Headlamp +2 more"). A completed hike opens read-only in journal mode. From a hike's date on, its Upcoming row and its detail screen show **Mark as done**: a sheet asks "How did it go?", takes your notes and what you forgot (tick an item, or type one that wasn't on the list under **+ Add something you forgot**; typing an item already on the list just ticks it), and saves it all to the journal in one step, with Undo. Closing the sheet with unsaved notes asks "Discard your notes?" first.
+- **Evening-before reminder:** at the end of an upcoming hike's list, **Remind me the evening before** sends a notification around 18:00 the day before: "Tomorrow: Chouf Cedars Loop", with how many items are left to pack. It arrives even if the app is closed. Android 13 and newer ask for the notification permission the first time you turn it on; if it is denied, the row says so and offers **Open settings**. Changing the hike's date moves the reminder; deleting the hike or marking it as done cancels it. After 18:00 the day before, the row says it is too late. The time is approximate because WorkManager may wait a little to save battery.
 - **Search the journal:** with 3 or more completed hikes, a search field at the top of Completed filters them as you type, by route name or notes, in capitals or not. Nothing found says so and offers **Clear**.
 - **Delete a hike:** the ⋮ menu on a hike's screen deletes it, with its packing list and notes, after a confirmation.
 - **Edit a hike:** an upcoming hike's ⋮ menu has **Edit hike**, which opens the form filled in, to change the route name, date, difficulty or area. The packing list stays exactly as it is, even when the difficulty changes; a new date or area fetches a new forecast, and clearing the area removes it. Back leaves without saving.
@@ -51,29 +52,32 @@ From the command line instead:
 ```
 ./gradlew test                  # JVM unit tests: TemplatesTest, HikeDetailViewModelTest, HikeFormViewModelTest, PlaceTest, ForecastCardPolicyTest, ForecastFormatTest, PlaceAliasesTest, ExtraPlacesTest, PlaceSkeletonTest, DateLabelsTest, CompletedRowTest, CompletedViewModelTest, MarkDoneViewModelTest,
                                 #   AreaSearchStateTest, SuggestionRulesTest, JsonFixturesTest, WeatherRepositoryTest, JournalRulesTest,
-                                #   TrailRulesTest, TrailDataTest, TrailMapViewModelTest (all offline: saved JSON + fakes)
+                                #   ReminderTimeTest, ReminderRowTest, TrailRulesTest, TrailDataTest, TrailMapViewModelTest (all offline: saved JSON + fakes)
 ./gradlew connectedAndroidTest  # on a device: TripDaoTest, RoomTripRepositoryTest
 ```
 
 ## How it's built
 
-Kotlin, Jetpack Compose, Material 3, Navigation Compose (type-safe routes), ViewModel + StateFlow, Room, Preferences DataStore (the °C | °F setting), and Retrofit with kotlinx.serialization for the Open-Meteo weather API (free, no key): place search on the New hike form and the forecast panel on the detail screen. The map is [MapLibre Native](https://maplibre.org/) (free, no key), hosted in Compose with `AndroidView`.
+Kotlin, Jetpack Compose, Material 3, Navigation Compose (type-safe routes), ViewModel + StateFlow, Room, Preferences DataStore (the °C | °F setting), and Retrofit with kotlinx.serialization for the Open-Meteo weather API (free, no key): place search on the New hike form and the forecast panel on the detail screen. The evening-before reminder is a WorkManager job that shows a notification. The map is [MapLibre Native](https://maplibre.org/) (free, no key), hosted in Compose with `AndroidView`.
 
 ```
 Screens (Compose) → ViewModel (StateFlow) → Repository → DAO (Room) → sentiero.db on the phone
 ```
 
+**Permissions:** internet (forecast, place search, map) and notifications (only if you turn a reminder on). WorkManager and MapLibre add a few that Android grants without asking, such as running again after a restart and checking the network. The app never asks for your location.
+
 | Folder | What's in it |
 |---|---|
 | `app/src/main/java/com/anthony/sentiero/ui/` | The screens (Upcoming, Map, Completed, New hike, hike detail), their ViewModels, and navigation |
 | `app/src/main/java/com/anthony/sentiero/data/` | The repositories and the °C | °F setting (DataStore), plus the Room database, entities and DAOs in `local/`, and the Open-Meteo Retrofit interfaces and JSON types in `remote/` |
+| `app/src/main/java/com/anthony/sentiero/reminder/` | The evening-before reminder: scheduling the WorkManager job, the worker, and the notification |
 | `app/src/main/assets/trails.json` | The hiking trails shown on the Map tab |
 | `app/src/main/java/com/anthony/sentiero/domain/` | Plain models and rules: the starting packing lists (`Templates.kt`), forecast suggestions, trail difficulty, time and length (`Trails.kt`) |
 | `docs/` | Design document, specs and plan |
 
 ## Next steps toward the final
 
-- A reminder the evening before a hike
+- Release: accessibility check, final demo tag and APK
 
 ## Data sources
 

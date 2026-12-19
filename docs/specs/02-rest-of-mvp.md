@@ -368,7 +368,7 @@ Value formatting (pure helpers, nulls shown as "–"):
 | 2.13 | Edit journal | P3 (dropped 4th) | 2 h | todo | 2.10 |
 | 2.14 | Edit hike | P3 (dropped 3rd) | 4 h | todo | 2.3 |
 | 2.15 | Completed search | P3 (dropped 2nd) | 2 h | built 19 Dec | 2.5 |
-| 2.16 | Evening-before reminder | P3 (dropped 1st) | 8 h | dropped 12 Dec, back in scope 19 Dec | 2.6, 2.7, 2.14 |
+| 2.16 | Evening-before reminder | P3 (dropped 1st) | 8 h | dropped 12 Dec, back in scope and built 19 Dec | 2.6, 2.7, 2.14 |
 | 2.18 | Landmark map with trails (added 28 Nov) | P2+ (after `p2-complete`, before P3) | 12.5 h | done 12 Dec | 2.3, 2.5 |
 | 2.17 | Final hardening, demo rehearsal, release | all | 5 h | todo | everything built |
 
@@ -1036,6 +1036,12 @@ fun reminderRow(reminderOn: Boolean, fireAt: ZonedDateTime?, notificationsEnable
   - delete and Mark as done cancel
 
 **Effort:** rules + scheduler 2 h · worker + channel + notification 2 h · row + permission flow 2 h · tests 1.5 h · device checks 0.5 h.
+
+**As built (19 Dec)**
+- `reminderContent` is read in the repository from `getTrip` and `getItems` instead of a new query. It is also null when the hike isn't tomorrow, so a job that runs a day late (phone switched off) never says "Tomorrow" on the hike day.
+- `ReminderRow.Blocked` carries `reminderOn`, because its switch shows the stored value.
+- [Open settings] sits on the same line as the switch: below it, it appeared under the phone's navigation bar.
+- A tap on the notification opens Upcoming, or the screen the user left if the app is still open, so a half-filled form isn't lost.
 
 ### 2.17 Final hardening, demo rehearsal, release (all · D1, D8, D9, T11, R3-20, R3-25, R3-26)
 **Build / do**
