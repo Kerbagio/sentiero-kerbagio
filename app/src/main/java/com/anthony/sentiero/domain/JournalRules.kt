@@ -1,6 +1,6 @@
-// Domain layer (pure rules): links an upcoming hike to the journal (rule 14). It is plain
-// Kotlin with no Android imports, so the matching and the excerpt are tested on the JVM, and
-// the ViewModel only asks "is there a match?" instead of deciding it.
+// Domain layer (pure rules): links an upcoming hike to the journal (rule 14) and searches the
+// journal (rule 13). It is plain Kotlin with no Android imports, so the matching is tested on
+// the JVM, and the ViewModels only ask "is there a match?" instead of deciding it.
 package com.anthony.sentiero.domain
 
 /**
@@ -20,6 +20,14 @@ fun noteExcerpt(notes: String): String? {
         flat.length <= MAX_EXCERPT -> flat
         else -> flat.take(MAX_EXCERPT).trimEnd() + "…"
     }
+}
+
+/** Rule 13: the route or the notes contain the text, in any case. A blank search matches every hike. */
+fun matchesQuery(summary: CompletedSummary, query: String): Boolean {
+    val q = query.trim()
+    return q.isEmpty() ||
+        summary.hike.routeName.contains(q, ignoreCase = true) ||
+        summary.hike.notes.contains(q, ignoreCase = true)
 }
 
 const val MAX_EXCERPT = 140

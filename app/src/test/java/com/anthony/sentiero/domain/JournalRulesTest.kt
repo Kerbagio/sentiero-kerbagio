@@ -1,11 +1,13 @@
-// JVM test for JournalRules (rule 14, CEO-7, DR-7B).
-// Card: protects=same-route matching and the excerpt; fails_when=case or trim handling changes,
+// JVM test for JournalRules (rules 13 and 14, CEO-7, DR-7B).
+// Card: protects=same-route matching, the excerpt and search matching; fails_when=case or trim handling changes,
 // a hike matches itself, the wrong match wins, or the excerpt is cut wrongly; no_claim=the note
 // row's look and its tap (phone)
 package com.anthony.sentiero.domain
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
@@ -34,6 +36,16 @@ class JournalRulesTest {
         val older = hike("older", "Qadisha Valley", LocalDate.of(2026, 10, 3), done = true)
 
         assertEquals("newer", sameRouteMatch(hike("next", "Qadisha Valley"), listOf(summary(newer), summary(older)))?.id)
+    }
+
+    @Test
+    fun searchMatchesRouteOrNotesInAnyCaseAndBlankMatchesAll() {
+        val chouf = summary(hike("h", "Chouf Cedars", done = true).copy(notes = "Mud near the spring."))
+
+        assertTrue(matchesQuery(chouf, "mud"))     // notes
+        assertTrue(matchesQuery(chouf, " CEDAR ")) // route, trimmed
+        assertTrue(matchesQuery(chouf, "  "))
+        assertFalse(matchesQuery(chouf, "zzz"))
     }
 
     @Test
