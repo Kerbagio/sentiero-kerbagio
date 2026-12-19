@@ -245,6 +245,7 @@ Squared-off, like signage. Compose `Shapes`: extraSmall = `xs` (tags, checkboxes
 
 ## Components
 
+- **Top bar (2.20, planned):** deep cedar on every screen, so the app is recognized at a glance: `primary` with `on-primary` text and icons in light, `primary-container-dark` with `on-primary-container-dark` in dark. Flat, no shadow. It is the one large area of color; everything below it stays neutral.
 - **Primary button / FAB:** filled `primary`. Pressed and focus use Material's ripple and state layers; disabled uses Material's 38% content opacity.
 - **List row (trip):** route name in `title`, difficulty as an outlined `label` tag, date in `body-small`, 3dp progress line. The whole row is the tap target.
 - **Checklist row:** Checkbox, label in `body`, ✕ delete at the end. Packed labels switch to `on-surface-variant`; no strike-through, so packed items stay easy to read.
@@ -273,7 +274,7 @@ Squared-off, like signage. Compose `Shapes`: extraSmall = `xs` (tags, checkboxes
 - Do design the empty, loading and error state of each list and panel with the same tokens.
 - Do keep `dynamicColor = false`.
 - Don't put trips or checklist items in cards; use rows and hairlines.
-- Don't use green as a "nature" decoration; cedar is ink, not a theme color splash.
+- Don't use green as a "nature" decoration; cedar is ink, not a theme color splash. The one exception is the top bar (2.20).
 - Don't add photos, maps, mountain illustrations or emoji to fill space. The one exception is the trail map (2.18), because it is a feature you use, not decoration, and it follows the Trail map rules above.
 - Don't use the blaze or orange for warnings or errors.
 - Don't round everything; keep the shape scale.
@@ -296,3 +297,5 @@ Squared-off, like signage. Compose `Shapes`: extraSmall = `xs` (tags, checkboxes
 | 2026-11-28 | Map in full color (Liberty) with hill shading | You asked for a real-looking map with terrain; both are free with no key. White marker strokes keep the markers visible |
 | 2026-12-12 | Map spot details in a panel, one trail drawn at a time | You asked to zoom while a spot is open and to see one trail per spot, with its walking time |
 | 2026-12-12 | Trail map redesigned: all trails at once, colored by difficulty, hiker in the middle, Start and Finish (replaces markers and one trail per spot) | You asked for a proper hiking map. Green, blue, red and black are the usual trail grades, so the colors need little explaining |
+| 2026-12-20 | Cedar top bar on every screen (2.20) | The screens read as almost all off-white. One band of the existing primary gives the app an identity without new colors |
+| 2026-12-20 | Theme setting: same as phone, light or dark (2.21); no free color picker | Both schemes already exist and their contrast is checked. A free choice would break contrast and the blaze's meaning |
