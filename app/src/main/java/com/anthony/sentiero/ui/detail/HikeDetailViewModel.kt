@@ -5,6 +5,7 @@
 // The suggestion chips (rule 19) are the loaded forecast checked against the current item labels.
 // The °C | °F choice is read from and saved to UnitsPreference, so every hike shows the same units.
 // An upcoming hike also looks for the same route in the journal (rule 14) to show "You hiked this on…".
+// The reminder row (2.16) joins the hike, the clock and whether Android allows our notifications.
 package com.anthony.sentiero.ui.detail
 
 import android.database.sqlite.SQLiteException
@@ -24,11 +25,14 @@ import com.anthony.sentiero.domain.ForecastResult
 import com.anthony.sentiero.domain.Hike
 import com.anthony.sentiero.domain.PackingItem
 import com.anthony.sentiero.domain.Place
+import com.anthony.sentiero.domain.ReminderRow
 import com.anthony.sentiero.domain.Units
 import com.anthony.sentiero.domain.WeatherFailure
 import com.anthony.sentiero.domain.forecastCard
 import com.anthony.sentiero.domain.label
 import com.anthony.sentiero.domain.noteExcerpt
+import com.anthony.sentiero.domain.reminderAt
+import com.anthony.sentiero.domain.reminderRow
 import com.anthony.sentiero.domain.sameRouteMatch
 import com.anthony.sentiero.domain.suggest
 import com.anthony.sentiero.ui.components.AreaSearchState
@@ -46,6 +50,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.LocalDate
+import java.time.ZonedDateTime
 
 sealed interface HikeDetailUiState {
     data object Loading : HikeDetailUiState
@@ -132,6 +137,37 @@ class HikeDetailViewModel(
 
     fun onUnitsChange(units: Units) {
         viewModelScope.launch { unitsPreference.set(units) } // DataStore writes are suspend
+    }
+
+    // Only the screen can ask Android these, so it reports them here (2.16).
+    private val notificationsEnabled = MutableStateFlow(true)
+    private val deniedThisVisit = MutableStateFlow(false)
+    private val checkedAt = MutableStateFlow(ZonedDateTime.now(clock)) // "now" for the 18:00 cut-off
+
+    /** The reminder row; null for a completed or missing hike, which has no row. */
+    val reminder: StateFlow<ReminderRow?> =
+        combine(repo.observeHike(hikeId), notificationsEnabled, deniedThisVisit, checkedAt) { hike, enabled, denied, now ->
+            if (hike == null || hike.completedAt != null) null
+            else reminderRow(hike.reminderOn, reminderAt(hike.date, now), enabled, denied)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Every time the screen comes back, e.g. from Android's settings: notifications and the time may have changed. */
+    fun onNotificationsChecked(enabled: Boolean) {
+        notificationsEnabled.value = enabled
+        checkedAt.value = ZonedDateTime.now(clock)
+    }
+
+    fun onNotificationsDenied() { deniedThisVisit.value = true }
+
+    fun onReminderToggle(on: Boolean) {
+        viewModelScope.launch {
+            try {
+                // false: 18:00 passed while the screen was open, so refresh the row to "Too late".
+                if (!repo.setReminder(hikeId, on)) checkedAt.value = ZonedDateTime.now(clock)
+            } catch (e: SQLiteException) {
+                _events.send(HikeDetailEvent.SaveFailed)
+            }
+        }
     }
 
     private var forecastJob: Job? = null

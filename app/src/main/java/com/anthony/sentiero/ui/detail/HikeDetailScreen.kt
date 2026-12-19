@@ -51,7 +51,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import android.Manifest
+import android.content.Intent
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import com.anthony.sentiero.reminder.canNotify
 import com.anthony.sentiero.R
 import com.anthony.sentiero.domain.PackingItem
 import com.anthony.sentiero.ui.components.AreaSearchField
@@ -97,6 +105,7 @@ fun HikeDetailScreen(
     val forecast by viewModel.forecast.collectAsStateWithLifecycle()
     val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
     val units by viewModel.units.collectAsStateWithLifecycle()
+    val reminder by viewModel.reminder.collectAsStateWithLifecycle()
     val today = remember { LocalDate.now() } // only for date labels; the ViewModel decides with its clock
     var showAddArea by rememberSaveable { mutableStateOf(false) }
     var sheetFor by rememberSaveable { mutableStateOf<String?>(null) } // an open sheet survives rotation
@@ -108,6 +117,20 @@ fun HikeDetailScreen(
     val undoText = stringResource(R.string.undo)
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
+
+    // 2.16: the permission is asked only when the user turns a reminder on, never at startup.
+    val askToNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            viewModel.onNotificationsChecked(true)
+            viewModel.onReminderToggle(true)
+        } else {
+            viewModel.onNotificationsDenied()
+        }
+    }
+    LifecycleResumeEffect(Unit) {
+        viewModel.onNotificationsChecked(canNotify(context))
+        onPauseOrDispose { }
+    }
 
     // The arrival tint plays once per visit from the form; rotation doesn't replay it.
     var arrivalPlayed by rememberSaveable { mutableStateOf(false) }
@@ -323,6 +346,31 @@ fun HikeDetailScreen(
                             onTextChange = viewModel::onAddTextChange,
                             onSubmit = viewModel::onAddSubmit,
                         )
+                    }
+                    reminder?.let { row ->
+                        item(key = "reminder") {
+                            ReminderRowView(
+                                row, today,
+                                onToggle = { on ->
+                                    when {
+                                        !on || canNotify(context) -> viewModel.onReminderToggle(on)
+                                        // Android 13+ has a permission dialog; before that, only the settings.
+                                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ->
+                                            askToNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                        else -> {
+                                            viewModel.onNotificationsChecked(false)
+                                            viewModel.onNotificationsDenied()
+                                        }
+                                    }
+                                },
+                                onOpenSettings = {
+                                    context.startActivity(
+                                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                    )
+                                },
+                            )
+                        }
                     }
                 }
             }
