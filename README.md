@@ -78,6 +78,10 @@ Screens (Compose) → ViewModel (StateFlow) → Repository → DAO (Room) → se
 
 ## Next steps toward the final
 
+- **Look:** a green top bar, and settings for the theme (same as phone, light, dark) and the units
+- **Choose:** "Where should I go?" shows one day's forecast at every trail on the map, filtered by difficulty and hours; a planned hike with rain offers a drier day nearby
+- **Prepare:** a trail on each hike, picked from the map or drawn by hand, and an estimate of when you'd finish compared with sunset
+- **Remember:** your completed hikes on the map, and your progress on the Lebanon Mountain Trail
 - Release: accessibility check, final demo tag and APK
 
 ## Data sources
