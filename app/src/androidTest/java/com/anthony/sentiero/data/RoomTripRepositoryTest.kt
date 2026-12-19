@@ -5,6 +5,7 @@
 // first, unpacked, with fresh flags, and a deleted source falls back to the template (2.9, rule 9, T6);
 // Edit journal keeps completedAt and removes only rows added after the hike (2.13, ENG-R10);
 // Edit hike changes the details and clears the area, and leaves the list untouched (2.14, answer 3);
+// the reminder follows every change to its hike: on, off, date edit, delete, Mark as done (2.16, ENG-R6);
 // fails_when=a write path skips a step, a failed save leaves half its writes, the copy loses order or
 // flags, or a deleted source gives an empty list; no_claim=real process death (in-memory database)
 package com.anthony.sentiero.data
@@ -20,6 +21,8 @@ import com.anthony.sentiero.domain.JournalDraft
 import com.anthony.sentiero.domain.ListSource
 import com.anthony.sentiero.domain.templateFor
 import com.anthony.sentiero.domain.NewItem
+import com.anthony.sentiero.domain.ReminderContent
+import com.anthony.sentiero.fakes.FakeReminderScheduler
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -33,12 +36,14 @@ import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+import java.time.ZonedDateTime
 
 @RunWith(AndroidJUnit4::class)
 class RoomTripRepositoryTest {
 
     private lateinit var db: SentieroDatabase
     private lateinit var repo: RoomTripRepository
+    private val reminders = FakeReminderScheduler()
 
     @Before
     fun setUp() {
@@ -46,7 +51,7 @@ class RoomTripRepositoryTest {
             ApplicationProvider.getApplicationContext(),
             SentieroDatabase::class.java,
         ).build()
-        repo = RoomTripRepository(db, db.tripDao(), db.checklistDao(), Clock.fixed(DONE_AT, ZoneOffset.UTC))
+        repo = RoomTripRepository(db, db.tripDao(), db.checklistDao(), reminders, Clock.fixed(DONE_AT, ZoneOffset.UTC))
     }
 
     @After
@@ -230,6 +235,53 @@ class RoomTripRepositoryTest {
         assertEquals(Difficulty.HARD, trip.difficulty)
         assertEquals(listOf(null, null, null), listOf(trip.areaLabel, trip.latitude, trip.longitude)) // R3-2
         assertEquals(before, db.checklistDao().getItems(id)) // same rows, packed state and order (answer 3)
+    }
+
+    // "Now" is Sat 28 Nov 2026, 16:00 UTC in these tests.
+    private suspend fun hikeOn(day: LocalDate) = repo.createHike("Chouf Cedars Loop", day, Difficulty.EASY).id
+    private fun at18(day: String) = ZonedDateTime.of(LocalDate.parse(day).atTime(18, 0), ZoneOffset.UTC)
+
+    @Test
+    fun turningTheReminderOnSchedulesOffCancelsAndTooLateWritesNothing() = runTest {
+        val id = hikeOn(LocalDate.of(2026, 11, 29)) // tomorrow: tonight's 18:00 is still ahead
+        assertTrue(repo.setReminder(id, true))
+        assertEquals(listOf(id to at18("2026-11-28")), reminders.scheduled)
+        assertEquals(ReminderContent("Chouf Cedars Loop", itemsLeft = 10), repo.reminderContent(id))
+
+        assertTrue(repo.setReminder(id, false))
+        assertEquals(listOf(id), reminders.cancelled)
+        assertEquals(null, repo.reminderContent(id))
+
+        val today = hikeOn(LocalDate.of(2026, 11, 28))
+        assertFalse(repo.setReminder(today, true))
+        assertFalse(db.tripDao().getTrip(today)!!.reminderOn)
+        assertEquals(1, reminders.scheduled.size)
+    }
+
+    @Test
+    fun aDateEditMovesTheReminderAndTooLateTurnsItOff() = runTest {
+        val id = hikeOn(LocalDate.of(2026, 12, 12))
+        repo.setReminder(id, true)
+
+        repo.updateHike(id, "Chouf", LocalDate.of(2026, 12, 19), Difficulty.EASY, area = null)
+        assertEquals(id to at18("2026-12-18"), reminders.scheduled.last())
+        assertEquals(null, repo.reminderContent(id)) // on, but the hike isn't tomorrow
+
+        repo.updateHike(id, "Chouf", LocalDate.of(2026, 11, 28), Difficulty.EASY, area = null)
+        assertFalse(db.tripDao().getTrip(id)!!.reminderOn)
+        assertEquals(listOf(id), reminders.cancelled)
+    }
+
+    @Test
+    fun deleteAndMarkAsDoneCancelTheReminder() = runTest {
+        val deleted = hikeOn(LocalDate.of(2026, 12, 12))
+        val done = hikeOn(LocalDate.of(2026, 12, 12))
+
+        repo.deleteHike(deleted)
+        repo.saveJournal(done, JournalDraft("", emptySet()), markDone = true)
+        repo.saveJournal(done, JournalDraft("Edited.", emptySet()), markDone = false) // Edit journal: nothing to cancel
+
+        assertEquals(listOf(deleted, done), reminders.cancelled)
     }
 
     private companion object {

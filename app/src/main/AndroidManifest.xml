@@ -5,6 +5,9 @@
     <!-- The Open-Meteo forecast and place search (Spec 2, task 2.2). -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- The evening-before reminder (2.16). Android 13+ asks the user when they turn it on. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- The map library (MapLibre, 2.18) asks for location. This app never tracks location, so both are removed. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" tools:node="remove" />

@@ -11,6 +11,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.anthony.sentiero.data.RoomTripRepository
 import com.anthony.sentiero.domain.Difficulty
+import com.anthony.sentiero.fakes.FakeReminderScheduler
 import com.anthony.sentiero.domain.templateFor
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -34,7 +35,7 @@ class TripDaoTest {
             ApplicationProvider.getApplicationContext(),
             SentieroDatabase::class.java,
         ).build()
-        repo = RoomTripRepository(db, db.tripDao(), db.checklistDao())
+        repo = RoomTripRepository(db, db.tripDao(), db.checklistDao(), FakeReminderScheduler())
     }
 
     @After

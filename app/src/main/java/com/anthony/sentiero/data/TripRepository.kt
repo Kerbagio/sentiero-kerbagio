@@ -13,6 +13,7 @@ import com.anthony.sentiero.domain.JournalDraft
 import com.anthony.sentiero.domain.JournalSource
 import com.anthony.sentiero.domain.ListSource
 import com.anthony.sentiero.domain.PackingItem
+import com.anthony.sentiero.domain.ReminderContent
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 
@@ -58,6 +59,15 @@ interface TripRepository {
 
     /** Deletes the hike with its list and notes, for good (2.7; the dialog asks first). */
     suspend fun deleteHike(id: String)
+
+    /**
+     * Turns the evening-before reminder on or off (2.16). Returns false, and writes nothing, when it is
+     * too late to turn it on. Every other change to a hike updates its reminder by itself (ENG-R6).
+     */
+    suspend fun setReminder(id: String, on: Boolean): Boolean
+
+    /** What to say the evening before; null if the hike is gone, done, not tomorrow, or its reminder is off. */
+    suspend fun reminderContent(id: String): ReminderContent?
 
     /** Deletes the item and returns it as it was, for Undo; null if it was already gone. */
     suspend fun deleteItem(itemId: String): PackingItem?

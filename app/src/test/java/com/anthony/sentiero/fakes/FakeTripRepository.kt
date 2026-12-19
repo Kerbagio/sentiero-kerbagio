@@ -14,6 +14,7 @@ import com.anthony.sentiero.domain.JournalDraft
 import com.anthony.sentiero.domain.JournalSource
 import com.anthony.sentiero.domain.ListSource
 import com.anthony.sentiero.domain.PackingItem
+import com.anthony.sentiero.domain.ReminderContent
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -76,6 +77,8 @@ class FakeTripRepository(
     }
 
     // Not needed by the current tests; they exist so the fake matches the interface.
+    override suspend fun setReminder(id: String, on: Boolean) = true
+    override suspend fun reminderContent(id: String): ReminderContent? = null
     override suspend fun addItem(tripId: String, label: String) = false
     override suspend fun deleteItem(itemId: String): PackingItem? = null
     override suspend fun restoreItem(tripId: String, item: PackingItem) = Unit

@@ -21,6 +21,7 @@ data class Hike(
     val area: Area? = null, // null = no place picked, so no forecast
     val notes: String = "", // the trail journal, written at Mark as done (2.6)
     val completedAt: Instant? = null, // set by Mark as done (2.6); null = still upcoming
+    val reminderOn: Boolean = false,  // the evening-before reminder (2.16)
 )
 
 /** Where the forecast is fetched for: a picked place's label and coordinates (Spec 2). */
@@ -54,6 +55,9 @@ data class JournalDraft(
 
 /** A row added in the sheet ("+ Add something you forgot", 2.10); its id is made when it is added. */
 data class NewItem(val id: String, val label: String, val forgotten: Boolean)
+
+/** What the evening-before notification says (2.16). */
+data class ReminderContent(val routeName: String, val itemsLeft: Int)
 
 /** One row of a packing list. The flags are used from Spec 2 on (memory tag, journal). */
 data class PackingItem(

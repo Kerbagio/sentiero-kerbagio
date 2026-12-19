@@ -158,4 +158,19 @@
     <string name="list_empty">Nothing to pack yet. Add the first thing you\'ll carry.</string>
     <string name="item_deleted">%1$s deleted.</string>
     <string name="undo">Undo</string>
+
+    <!-- Evening-before reminder (2.16) -->
+    <string name="reminder_off">Remind me the evening before</string>
+    <string name="reminder_on">We\'ll remind you %1$s, around 18:00</string>
+    <string name="reminder_blocked">Notifications are off for Sentiero.</string>
+    <string name="reminder_too_late">Too late for a reminder</string>
+    <string name="open_settings">Open settings</string>
+    <string name="reminder_channel">Hike reminders</string>
+    <string name="reminder_channel_description">The evening-before packing reminder.</string>
+    <string name="reminder_title">Tomorrow: %1$s</string>
+    <string name="reminder_all_packed">Everything is packed.</string>
+    <plurals name="reminder_items_left">
+        <item quantity="one">%d item left to pack.</item>
+        <item quantity="other">%d items left to pack.</item>
+    </plurals>
 </resources>

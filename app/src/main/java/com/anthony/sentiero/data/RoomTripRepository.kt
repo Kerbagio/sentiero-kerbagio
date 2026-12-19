@@ -1,6 +1,7 @@
 // Data layer: the Room version of TripRepository. It turns Room entities into domain types,
 // so entities never leave this file, and it runs "create a hike" as one transaction
-// (trip + items, all or nothing), including the copy of the last hike's list (2.9).
+// (trip + items, all or nothing), including the copy of the last hike's list (2.9). It also owns the
+// reminder (ENG-R6): whatever changes a hike goes through here, so its reminder can't be missed.
 package com.anthony.sentiero.data
 
 import android.database.sqlite.SQLiteConstraintException
@@ -21,19 +22,24 @@ import com.anthony.sentiero.domain.JournalDraft
 import com.anthony.sentiero.domain.JournalSource
 import com.anthony.sentiero.domain.ListSource
 import com.anthony.sentiero.domain.PackingItem
+import com.anthony.sentiero.domain.ReminderContent
+import com.anthony.sentiero.domain.reminderAt
 import com.anthony.sentiero.domain.templateFor
+import com.anthony.sentiero.reminder.ReminderScheduler
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZonedDateTime
 import java.util.UUID
 
 class RoomTripRepository(
     private val db: SentieroDatabase,
     private val tripDao: TripDao,
     private val checklistDao: ChecklistDao,
-    private val clock: Clock = Clock.systemDefaultZone(), // when "Mark as done" happened; tests pass a fixed one
+    private val reminders: ReminderScheduler,
+    private val clock: Clock = Clock.systemDefaultZone(), // "now" for Mark as done and the reminder; tests pass a fixed one
 ) : TripRepository {
     override fun observeUpcoming(): Flow<List<HikeSummary>> =
         tripDao.observeUpcoming().map { rows ->
@@ -87,8 +93,39 @@ class RoomTripRepository(
         }
     }
 
-    override suspend fun updateHike(id: String, routeName: String, date: LocalDate, difficulty: Difficulty, area: Area?) =
-        tripDao.updateDetails(id, routeName.trim(), date, difficulty, area?.label, area?.latitude, area?.longitude)
+    override suspend fun updateHike(id: String, routeName: String, date: LocalDate, difficulty: Difficulty, area: Area?) {
+        val reminderOn = tripDao.getTrip(id)?.reminderOn ?: return // the hike is gone
+        val fireAt = reminderAt(date, ZonedDateTime.now(clock))
+        db.withTransaction {
+            tripDao.updateDetails(id, routeName.trim(), date, difficulty, area?.label, area?.latitude, area?.longitude)
+            if (reminderOn && fireAt == null) tripDao.setReminderOn(id, false)
+        }
+        // After the save: move the reminder to the new date, or drop it if that is too soon.
+        if (reminderOn) {
+            if (fireAt != null) reminders.schedule(id, fireAt) else reminders.cancel(id)
+        }
+    }
+
+    override suspend fun setReminder(id: String, on: Boolean): Boolean {
+        if (!on) {
+            tripDao.setReminderOn(id, false)
+            reminders.cancel(id)
+            return true
+        }
+        val trip = tripDao.getTrip(id) ?: return false
+        val fireAt = reminderAt(trip.date, ZonedDateTime.now(clock)) ?: return false
+        tripDao.setReminderOn(id, true)
+        reminders.schedule(id, fireAt)
+        return true
+    }
+
+    override suspend fun reminderContent(id: String): ReminderContent? {
+        val trip = tripDao.getTrip(id) ?: return null
+        // The message says "Tomorrow", so a job that runs a day late (phone switched off) must stay quiet.
+        val isTomorrow = trip.date == LocalDate.now(clock).plusDays(1)
+        if (trip.completedAt != null || !trip.reminderOn || !isTomorrow) return null
+        return ReminderContent(trip.routeName, itemsLeft = checklistDao.getItems(id).count { !it.isPacked })
+    }
 
     override suspend fun setArea(id: String, area: Area) =
         tripDao.setArea(id, area.label, area.latitude, area.longitude)
@@ -121,14 +158,18 @@ class RoomTripRepository(
             draft.added.forEach { insertAppended(id, it.id, it.label, forgotten = it.forgotten, addedAfterHike = true) }
             if (markDone) {
                 tripDao.setCompletedAt(id, Instant.now(clock))
-                tripDao.setReminderOn(id, false) // decision 6; the scheduler's cancel comes with 2.16
+                tripDao.setReminderOn(id, false) // decision 6
             }
         }
+        if (markDone) reminders.cancel(id) // after the save, so a failed save keeps the reminder
     }
 
     override suspend fun reopenHike(id: String) = tripDao.setCompletedAt(id, null)
 
-    override suspend fun deleteHike(id: String) = tripDao.deleteTrip(id) // the reminder's cancel comes with 2.16
+    override suspend fun deleteHike(id: String) {
+        tripDao.deleteTrip(id)
+        reminders.cancel(id)
+    }
 
     override suspend fun deleteItem(itemId: String): PackingItem? = db.withTransaction {
         val item = checklistDao.getItem(itemId) ?: return@withTransaction null
@@ -168,7 +209,10 @@ class RoomTripRepository(
         )
     }
 
-    private fun TripEntity.toHike() = Hike(id, routeName, date, difficulty, area = toArea(), notes = notes, completedAt = completedAt)
+    private fun TripEntity.toHike() = Hike(
+        id, routeName, date, difficulty,
+        area = toArea(), notes = notes, completedAt = completedAt, reminderOn = reminderOn,
+    )
 
     /** An area only when all three columns are set; otherwise the hike has none. */
     private fun TripEntity.toArea(): Area? =

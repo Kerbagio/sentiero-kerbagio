@@ -5,6 +5,8 @@ package com.anthony.sentiero
 
 import android.content.Context
 import androidx.room.Room
+import androidx.work.WorkManager
+import com.anthony.sentiero.reminder.WorkManagerReminderScheduler
 import com.anthony.sentiero.data.AssetTrailRepository
 import com.anthony.sentiero.data.TrailRepository
 import com.anthony.sentiero.data.OpenMeteoWeatherRepository
@@ -30,7 +32,10 @@ class AppContainer(context: Context) {
 
     private val db = Room.databaseBuilder(context, SentieroDatabase::class.java, "sentiero.db").build()
 
-    val tripRepository: TripRepository = RoomTripRepository(db, db.tripDao(), db.checklistDao(), clock)
+    private val reminderScheduler = WorkManagerReminderScheduler(WorkManager.getInstance(context), clock)
+
+    val tripRepository: TripRepository =
+        RoomTripRepository(db, db.tripDao(), db.checklistDao(), reminderScheduler, clock)
 
     // One HTTP client (default 10 s timeouts) shared by both Open-Meteo hosts.
     private val httpClient = OkHttpClient()
