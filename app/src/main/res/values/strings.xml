@@ -13,6 +13,10 @@
     <string name="tab_completed">Completed</string>
     <string name="completed_empty">No completed hikes yet. When a hike is over, open it and tap Mark as done: your notes and anything you forgot land here.</string>
     <string name="go_to_upcoming">Go to Upcoming</string>
+    <string name="journal_search">Search route or notes</string>
+    <string name="journal_search_clear">Clear search</string>
+    <string name="journal_no_match">No hikes match \"%1$s\".</string>
+    <string name="clear">Clear</string>
     <string name="no_notes">No notes</string>
     <string name="forgot_one">Forgot: %1$s</string>
     <string name="forgot_more">Forgot: %1$s +%2$d more</string>

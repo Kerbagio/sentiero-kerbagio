@@ -1,5 +1,6 @@
 // UI layer (screen): the Completed tab, the trail journal. It draws CompletedViewModel's rows
-// (route, date, two lines of notes, what was forgotten) and passes taps up to the NavHost.
+// (route, date, two lines of notes, what was forgotten), with a search field on top from 3
+// hikes on (2.15), and passes taps up to the NavHost.
 package com.anthony.sentiero.ui.completed
 
 import androidx.compose.foundation.clickable
@@ -11,19 +12,30 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -40,6 +52,7 @@ fun CompletedScreen(
     bottomBar: @Composable () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val query by viewModel.query.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {
@@ -80,12 +93,57 @@ fun CompletedScreen(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = padding,
             ) {
+                if (s.showSearch) item(key = "search") {
+                    JournalSearchField(query, onQueryChange = viewModel::onQueryChange)
+                }
+                if (s.rows.isEmpty()) item(key = "no-match") {
+                    NoMatch(query.trim(), onClear = { viewModel.onQueryChange("") })
+                }
                 items(s.rows, key = { it.id }) { row ->
                     CompletedRowView(row, onClick = { onOpenHike(row.id) })
                     HorizontalDivider()
                 }
             }
         }
+    }
+}
+
+/** Rule 13: filters as you type, so the keyboard's Search key only hides the keyboard. */
+@Composable
+private fun JournalSearchField(query: String, onQueryChange: (String) -> Unit) {
+    val keyboard = LocalSoftwareKeyboardController.current
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        placeholder = { Text(stringResource(R.string.journal_search)) },
+        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+        trailingIcon = if (query.isEmpty()) null else {
+            {
+                IconButton(onClick = { onQueryChange("") }) {
+                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.journal_search_clear))
+                }
+            }
+        },
+        singleLine = true,
+        shape = MaterialTheme.shapes.small, // DESIGN.md: text fields use sm corners
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+    )
+}
+
+@Composable
+private fun NoMatch(query: String, onClear: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            stringResource(R.string.journal_no_match, query),
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+        )
+        TextButton(onClick = onClear) { Text(stringResource(R.string.clear)) }
     }
 }
 
