@@ -30,6 +30,18 @@ P1 and P2 are done, but all of 2.18 (12.5 h) was still open on the last weekend 
 - **Order:** 2.15 → 2.16 → 2.17 → rehearsal. That is ~16.5 h, plus 1.5 h optional.
 - **Hard stop:** no new features after Sun 3 Jan. If time runs short, the reminder is still dropped first.
 
+## Added Sun 20 Dec: choose, prepare, remember (P4, 2.20-2.28)
+P1-P3 are built, and there are two weeks left before the hard stop. You chose nine additions, specified in Spec 2:
+- **Look:** green top bar (2.20), settings with theme and units (2.21)
+- **Choose:** where should I go on a given day, filtered by difficulty and hours (2.27), a better day for a planned hike (2.28)
+- **Prepare:** a trail on each hike, picked or drawn (2.22, 2.23), finish before dark (2.26)
+- **Remember:** my hikes on the map (2.24), Lebanon Mountain Trail progress (2.25)
+
+That is ~31 h, plus ~6.5 h for the release and rehearsal: about 18 h/week.
+- **Drop order if late:** 2.28, then 2.25, then 2.23 (choosing a trail stays).
+- **Hard stop unchanged:** nothing new after Sun 3 Jan, and 2.17 is never dropped.
+- **Left for the "next steps" slide:** my own walking pace, packing from the trail (water, snow), a year recap, the next trail to try, the day's weather saved in the journal, "one year ago", photos.
+
 ## Original assumptions (1 Nov, kept for history)
 - **10 hours a week.** You didn't say how many hours you have, so this is the default. The budget check below shows what it buys.
 - **5 weeks, Mon 2 Nov – Sun 6 Dec,** instead of the default 4, because the design doc assumes the final around Sun 6 Dec. When the real date is announced, I re-plan.
@@ -186,26 +198,35 @@ No planned work was done this week. 2.1 had already been built on 14 Nov; 2.2-2.
 
 **Done when:** 2.12-2.14 are ticked.
 
-## Week 8 — Mon 21 – Sun 27 Dec · The last features
-**Planned: 11 h** (can start on the weekend of 19-20 Dec)
+## Week 8 — Sat 19 – Sun 27 Dec · P3 done, trails on hikes
+**Planned: ~19 h left** after 2.15, 2.16 and 2.19
 - [x] 2.15 Completed search (P3) (2 h) *(Accept 1-3 checked on the phone over adb Sat 19 Dec, with 2 hikes in a temporary copy of the app; also rotation and the Search key; 87/87 JVM tests)*
 - [x] 2.16 Evening-before reminder (P3) (8 h) *(Accept 1-6 checked on the phone (Android 14) over adb Sat 19 Dec in a temporary copy of the app with an adjustable clock; Mark as done and date moves covered by RoomTripRepositoryTest; found and fixed: Open settings appeared under the navigation bar; Accept 7, Android 8-12, not checked: no such device; 19/19 tests on the phone, 92/92 JVM tests)*
-
 - [x] 2.19 Share hike (P3, added 20 Dec) (1 h) *(Accept 1 and 3 checked on the phone over adb Sun 20 Dec, with and without an area, on a throwaway hike, then deleted; the empty list is covered by ShareHikeTest; 94/94 JVM tests)*
+- [ ] 2.20 Green top bar (P4) (1 h)
+- [ ] 2.21 Settings: theme and units (P4) (3 h)
+- [ ] 2.22 A trail on each hike, database version 2 (P4) (6 h)
+- [ ] 2.23 Draw my own trail (P4) (6 h)
+- [ ] 2.24 My hikes on the map (P4) (3 h)
 
-**Done when:** the three Accept lists in Spec 2 pass.
+**Done when:** their Accept lists in Spec 2 pass, and the update keeps the hikes already on the phone.
 
-**Top risk:** the reminder touches the permission prompt, WorkManager timing and every path that changes a hike.
+**Top risk:** the migration in 2.22 touches every saved hike. Test it on a copy of the app before the real one.
 
-**Fallback:** it can run over until Sun 3 Jan. If it isn't working by then, drop it and leave it as future work.
+**Fallback:** if 2.22 isn't solid by Sun 27 Dec, stop there, drop 2.23 and go on with 2.27, which doesn't need it.
 
-## Week 9 — Mon 28 Dec – Sun 3 Jan · Release
-**Planned: ~5 h**
+## Week 9 — Mon 28 Dec – Sun 3 Jan · The last features, then release
+**Planned: ~17 h**: features until Thu 31 Dec, release Fri 1 - Sun 3 Jan
+- [ ] 2.25 Lebanon Mountain Trail progress (P4) (1.5 h)
+- [ ] 2.26 Finish before dark (P4) (3 h)
+- [ ] 2.27 Where should I go (P4) (5 h)
+- [ ] 2.28 A better day (P4) (2.5 h)
 - [ ] 2.17 Accessibility: 10-minute TalkBack pass, 200% font, 48dp targets (1 h)
 - [ ] 2.17 Rotation at the 3 points, the 3 log tags, greps for catch-alls and the word "trip" (1 h)
-- [ ] 2.17 Update the README (every feature, the API, tests, scope) and a permissions review: INTERNET, plus POST_NOTIFICATIONS for 2.16 and what WorkManager adds (1 h)
+- [ ] 2.17 Update the README (every feature, screenshots, the API, tests, scope) and a permissions review: INTERNET, plus POST_NOTIFICATIONS for 2.16 and what WorkManager adds (1 h)
 - [ ] 2.17 Tag `final-demo`, attach the APK to a GitHub release (0.5 h)
 - [ ] 2.17 Final-deck check: 4–6 slides covering the brief's 5 points (1.5 h)
+- [ ] *(optional)* Run the JVM tests on GitHub at every push (0.5 h)
 - [ ] *(optional)* Draw the architecture and one data flow for the defense (0.5 h)
 - [ ] *(optional)* Write a short report, only if the course asks for one (1 h)
 
