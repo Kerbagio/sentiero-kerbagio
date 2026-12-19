@@ -188,7 +188,7 @@ No planned work was done this week. 2.1 had already been built on 14 Nov; 2.2-2.
 
 ## Week 8 — Mon 21 – Sun 27 Dec · The last two features
 **Planned: 10 h** (can start on the weekend of 19-20 Dec)
-- [ ] 2.15 Completed search (P3) (2 h)
+- [x] 2.15 Completed search (P3) (2 h) *(Accept 1-3 checked on the phone over adb Sat 19 Dec, with 2 hikes in a temporary copy of the app; also rotation and the Search key; 87/87 JVM tests)*
 - [ ] 2.16 Evening-before reminder (P3) (8 h)
 
 **Done when:** both Accept lists in Spec 2 pass.
