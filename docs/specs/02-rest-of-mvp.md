@@ -371,6 +371,15 @@ Value formatting (pure helpers, nulls shown as "–"):
 | 2.16 | Evening-before reminder | P3 (dropped 1st) | 8 h | dropped 12 Dec, back in scope and built 19 Dec | 2.6, 2.7, 2.14 |
 | 2.18 | Landmark map with trails (added 28 Nov) | P2+ (after `p2-complete`, before P3) | 12.5 h | done 12 Dec | 2.3, 2.5 |
 | 2.19 | Share hike (added 20 Dec) | P3 | 1 h | built 20 Dec | 2.1, 2.3 |
+| 2.20 | Green top bar (added 20 Dec) | P4 | 1 h | todo | - |
+| 2.21 | Settings: theme and units (added 20 Dec) | P4 | 3 h | todo | 2.20 |
+| 2.22 | A trail on each hike, database version 2 (added 20 Dec) | P4 | 6 h | todo | 2.14, 2.18 |
+| 2.23 | Draw my own trail (added 20 Dec) | P4 (dropped 3rd) | 6 h | todo | 2.22 |
+| 2.24 | My hikes on the map (added 20 Dec) | P4 | 3 h | todo | 2.22 |
+| 2.25 | Lebanon Mountain Trail progress (added 20 Dec) | P4 (dropped 2nd) | 1.5 h | todo | 2.24 |
+| 2.26 | Finish before dark (added 20 Dec) | P4 | 3 h | todo | 2.22 |
+| 2.27 | Where should I go (added 20 Dec) | P4 | 5 h | todo | 2.18 |
+| 2.28 | A better day (added 20 Dec) | P4 (dropped 1st) | 2.5 h | todo | 2.14, 2.16 |
 | 2.17 | Final hardening, demo rehearsal, release | all | 5 h | todo | everything built |
 
 ## Dependency Graph
@@ -403,6 +412,7 @@ All ─▶ 2.17 Final hardening
   - The reminder is last because it is the most expensive P3 item (~8 h) with the most platform risk (permission, WorkManager, Doze).
   - It also needs every path that changes a trip to exist first: delete (2.7), Mark as done (2.6) and date edit (2.14). ENG-R6 makes TripRepository the only place that calls the scheduler.
 - **2.18 (landmark map) comes right after `p2-complete` and before P3** (added 28 Nov). It is a suggestion from the professor and earns marks, so the P3 drop order cuts polish before it. It is not built before P2, because the loop is the app's main idea and is worth more in the demo.
+- **P4 (2.20-2.28, added 20 Dec) comes after P3 and before 2.17.** 2.20 and 2.21 first, because every new screen uses them. Then 2.22, the riskiest part (a database migration), because 2.23-2.26 need it. 2.27 and 2.28 share the weather work and come last.
 - **2.17 runs last but is not optional.** It is the demo rehearsal and the release.
 
 ---
@@ -1063,6 +1073,129 @@ Send a planned hike to friends through any app on the phone. It adds an implicit
 **Tests:** `ShareHikeTest` +2: the full message; no area and no items.
 
 **Effort:** 1 h.
+
+### 2.20 Green top bar (P4 · added 20 Dec)
+**Build:** every screen's `TopAppBar` uses one shared color set in `ui/components/` (DESIGN.md "Top bar"): `primary` with `on-primary` text in light, `primary-container` with `on-primary-container` in dark. Status bar icons stay readable in both themes. Rows, the FAB and the forecast panel don't change.
+
+**Accept**
+1. Every screen has the same bar, in light and dark.
+2. Titles, icons and the status bar are readable in both themes.
+
+**Effort:** 1 h.
+
+### 2.21 Settings: theme and units (P4 · added 20 Dec)
+**Build**
+- **Theme:** Same as phone (default) / Light / Dark. `ThemePreference` next to `UnitsPreference`, in the same DataStore file, so no key appears in a composable (week 6 slides).
+- **`ui/settings/`:** `SettingsViewModel` (`stateIn(WhileSubscribed(5_000))`) and `SettingsScreen`. A ⚙ in the top bar of the three tabs opens it on a typed `Settings` route.
+- `MainActivity` collects the theme and passes it to `SentieroTheme`. The trail map keeps its light style (DESIGN.md).
+- **Units:** the same °C | °F choice as the forecast panel, which keeps its switch.
+- No free color picker: the palette's contrast is checked, and the blaze has to keep meaning "you forgot this".
+
+**Accept**
+1. Choosing Dark changes the app at once and is still there after closing and reopening it.
+2. Same as phone follows the system switch.
+3. Units changed in Settings show on the forecast panel, and the other way round.
+
+**Tests:** `SettingsViewModelTest` +2 (default; a choice is saved and comes back).
+
+**Effort:** 3 h.
+
+### 2.22 A trail on each hike (P4 · added 20 Dec)
+Today "Plan this hike" fills in the form, but the hike forgets which trail it was.
+
+**Build**
+- **Database version 2, with a real `Migration(1, 2)`** (never a destructive fallback): `trips.trail_id` and `trips.start_time` (both nullable, the second for 2.26), and a new table `my_trails` (id, name, points, climb, descent) for 2.23. `schemas/2.json` is committed.
+- **New hike and Edit hike:** an optional Trail row with Choose (the trails on the map) and Clear. Plan this hike sets it.
+- The trail fills in an empty area (its start) and never overwrites an area, a difficulty or the packing list. A trail id that no longer exists reads as "no trail".
+- **Detail:** the trail's name, distance and time, or Add trail when there is none. A completed hike shows it read-only.
+
+**Accept**
+1. Updating the app from version 1 keeps every hike, item and note.
+2. Plan this hike saves the trail, and the detail shows it.
+3. A hike saved without a trail can get one later through Add trail or Edit hike; its packing list doesn't change.
+4. Changing or clearing the trail leaves a picked area and difficulty as they are.
+
+**Tests:** a migration test on the device with data in version 1; `HikeFormViewModelTest` +2; `RoomTripRepositoryTest` +1.
+
+**Effort:** 6 h.
+
+### 2.23 Draw my own trail (P4 · added 20 Dec)
+**Build**
+- **Draw mode** on the map, from the Map tab and from the hike form: each tap adds a point, with the distance so far, Undo, Save and Cancel (which asks first once there are points). At least 2 points and a name to save.
+- Lines are straight between the taps, so the distance is called an estimate. No routing service, no location permission.
+- **Climb and descent** from Open-Meteo's elevation API after Save. Offline, the trail still saves, with its climb unknown and Retry later.
+- Saved trails show on the Map tab with the others, marked "My trail", and can be deleted there after a confirmation.
+
+**Accept**
+1. Draw, Undo, Save: the trail is on the map after reopening the app, and Plan this hike works on it.
+2. Rotation keeps a half-drawn trail. Leaving asks before discarding it.
+3. Offline, it saves with distance only.
+
+**Tests:** `DrawTrailViewModelTest` +3 (add, undo and length; save needs 2 points and a name; a failed elevation request still saves).
+
+**Effort:** 6 h.
+
+### 2.24 My hikes on the map (P4 · added 20 Dec)
+**Build:** an "All trails | My hikes" switch on the Map tab. My hikes shows the completed hikes: the line when the hike has a trail, a pin when it has only an area, and only a row ("No place saved") when it has neither. A tap opens its journal entry.
+
+**Accept**
+1. Completed hikes appear as a line, a pin or only a row, as above. Upcoming hikes don't appear.
+2. With no completed hike, the list says so.
+
+**Tests:** `TrailMapViewModelTest` +2.
+
+**Effort:** 3 h.
+
+### 2.25 Lebanon Mountain Trail progress (P4 · added 20 Dec)
+**Build:** in My hikes, "You've walked 3 of the 22 sections on this map · 41 km", counting each section once however often it was hiked. Walked sections keep their color and the others turn pale. A pure function in `domain/`.
+
+**Accept:** completing a hike on a new section raises the count; repeating a section, or moving the hike back to Upcoming, doesn't leave it too high.
+
+**Tests:** `LmtProgressTest` +2 (distinct sections; other trails don't count).
+
+**Effort:** 1.5 h.
+
+### 2.26 Finish before dark (P4 · added 20 Dec)
+**Build**
+- `sunset` is added to the forecast request already made for the hike.
+- On a hike with a trail and a forecast: a start time (default 08:00, a Material time picker) and "Start 08:00 · finish around 13:00 · sunset 16:33".
+- When the finish is less than an hour before sunset, it says so and suggests a Headlamp unless one is on the list. The times are one way and without breaks, and the line says it is an estimate: no safety promise.
+
+**Accept**
+1. Changing the start time updates the finish and is kept.
+2. Without a trail or a forecast, the line doesn't show.
+
+**Tests:** `DaylightTest` +3 (well before sunset; under an hour; after sunset).
+
+**Effort:** 3 h.
+
+### 2.27 Where should I go (P4 · added 20 Dec)
+**Build**
+- On the Map tab, **Pick a day** (today to today + 15) loads the forecast at the start of every trail in **one** Open-Meteo request, which accepts several places at once (tried on 20 Dec: 32 places in under a second).
+- Each row then shows "9° to 16° · Rain 4%", least rain first.
+- **Filters:** Easy / Moderate / Hard, and how many hours I have (the trail's one-way time).
+- Trails under a travel warning keep it. The app says "least rain", never "best" or "safe".
+- Loading, Error with Retry, and "No trail fits" states. Plan this hike also fills in the picked day.
+
+**Accept**
+1. One request per picked day; changing a filter sends none.
+2. Offline: the error with Retry, and the normal list still works.
+3. Plan this hike opens the form with the trail and the date.
+
+**Tests:** the JSON fixture for several places; `TrailPickerTest` +3 (order, filters, missing values last).
+
+**Effort:** 5 h.
+
+### 2.28 A better day (P4 · added 20 Dec)
+**Build:** when an upcoming hike's rain chance is 50% or more, its forecast panel lists the days within 3 days of it, from today and inside the 16-day forecast, that have less rain. **Move to Sunday** changes the date through `updateHike`, which already moves the reminder, with Undo.
+
+**Accept**
+1. Moving changes the date, the forecast and the reminder. Undo brings the old date back.
+2. Nothing shows when the hike's day is fine or no day nearby is drier.
+
+**Tests:** `BetterDayTest` +3 (the 50% boundary; the edges of the forecast; no drier day).
+
+**Effort:** 2.5 h.
 
 ### 2.17 Final hardening, demo rehearsal, release (all · D1, D8, D9, T11, R3-20, R3-25, R3-26)
 **Build / do**
