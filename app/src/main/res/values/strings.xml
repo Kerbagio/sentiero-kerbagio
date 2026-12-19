@@ -151,6 +151,10 @@
     <string name="packing_progress">Packing · %1$d of %2$d</string>
     <string name="hike_not_found">This hike no longer exists.</string>
 
+    <!-- Share hike (2.19): "Near Bsharri, North Lebanon" reuses trail_near -->
+    <string name="share_hike">Share hike</string>
+    <string name="share_pack_heading">What to bring:</string>
+
     <!-- Checklist editing (2.1) -->
     <string name="add_item_placeholder">+ Add item</string>
     <string name="add_item">Add item</string>

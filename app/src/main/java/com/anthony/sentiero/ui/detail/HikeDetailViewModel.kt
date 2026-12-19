@@ -65,6 +65,7 @@ sealed interface HikeDetailUiState {
         val packed: Int,
         val total: Int,
         val items: List<PackingItem>,
+        val area: String? = null, // the picked place's label, for Share hike (2.19)
         val sameRoute: SameRouteNote? = null, // upcoming only: the same route in the journal (2.11)
     ) : HikeDetailUiState
 }
@@ -114,6 +115,7 @@ class HikeDetailViewModel(
                     packed = items.count { it.isPacked },
                     total = items.size,
                     items = items,
+                    area = hike.area?.label,
                     // Rule 14 in upcoming mode only; a journal entry doesn't point to another one.
                     sameRoute = if (hike.completedAt != null) null else sameRouteMatch(hike, completed)?.let { match ->
                         SameRouteNote(match.id, shortDate(match.date, LocalDate.now(clock)), noteExcerpt(match.notes))

@@ -215,6 +215,14 @@ fun HikeDetailScreen(
                                             onEditHike()
                                         },
                                     )
+                                    // 2.19: a plan to send to friends; a completed hike's notes stay private.
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.share_hike)) },
+                                        onClick = {
+                                            menuOpen = false
+                                            shareHike(context, menuState)
+                                        },
+                                    )
                                 }
                                 if (menuState.journal) {
                                     // 2.12: journal mode only. We stay on this screen.
