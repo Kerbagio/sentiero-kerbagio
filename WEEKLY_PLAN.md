@@ -24,6 +24,12 @@ P1 and P2 are done, but all of 2.18 (12.5 h) was still open on the last weekend 
 - **Tue 15 - Thu 17 Dec:** 2.12-2.15 (9 h). If they run late, drop them in the plan's order: 2.15 Completed search first.
 - Unchanged: nothing new after Thu 17 Dec. Fri 18 - Sun 20 Dec is for 2.17 and the rehearsal.
 
+## Re-plan, Sat 19 Dec
+**The final is Thu 7 Jan 2027**, not ~20 Dec. The dates above and in week 7 that count back from 20 Dec are history.
+- **The evening-before reminder (2.16, 8 h) is back in scope.** It was dropped only for time, and it adds the course's week 10 topics: WorkManager, notifications and a runtime permission.
+- **Order:** 2.15 → 2.16 → 2.17 → rehearsal. That is ~16.5 h, plus 1.5 h optional.
+- **Hard stop:** no new features after Sun 3 Jan. If time runs short, the reminder is still dropped first.
+
 ## Original assumptions (1 Nov, kept for history)
 - **10 hours a week.** You didn't say how many hours you have, so this is the default. The budget check below shows what it buys.
 - **5 weeks, Mon 2 Nov – Sun 6 Dec,** instead of the default 4, because the design doc assumes the final around Sun 6 Dec. When the real date is announced, I re-plan.
@@ -176,22 +182,37 @@ No planned work was done this week. 2.1 had already been built on 14 Nov; 2.2-2.
 - [x] 2.12 Move back to Upcoming (P3) (1 h) *(Accept 1-2 checked on the phone over adb Thu 17 Dec on a throwaway hike, then deleted; 83/83 JVM tests)*
 - [x] 2.13 Edit journal (P3) (2 h) *(Accept 1-2 checked on the phone over adb Thu 17 Dec on a throwaway hike, then deleted; RoomTripRepositoryTest 9/9 on the phone, 83/83 JVM tests)*
 - [x] 2.14 Edit hike (P3) (4 h) *(Accept 1-3 checked on the phone over adb Thu 17 Dec on a throwaway hike, then deleted; also Back discards; RoomTripRepositoryTest 10/10 on the phone, 84/84 JVM tests)*
+- 2.15, 2.16, 2.17 and the rehearsal moved to weeks 8-10 (see the 19 Dec re-plan)
+
+**Done when:** 2.12-2.14 are ticked.
+
+## Week 8 — Mon 21 – Sun 27 Dec · The last two features
+**Planned: 10 h** (can start on the weekend of 19-20 Dec)
 - [ ] 2.15 Completed search (P3) (2 h)
-- ~~2.16 Evening-before reminder (P3) (8 h)~~ Dropped Sat 12 Dec (see the re-plan above)
+- [ ] 2.16 Evening-before reminder (P3) (8 h)
+
+**Done when:** both Accept lists in Spec 2 pass.
+
+**Top risk:** the reminder touches the permission prompt, WorkManager timing and every path that changes a hike.
+
+**Fallback:** it can run over until Sun 3 Jan. If it isn't working by then, drop it and leave it as future work.
+
+## Week 9 — Mon 28 Dec – Sun 3 Jan · Release
+**Planned: ~5 h**
 - [ ] 2.17 Accessibility: 10-minute TalkBack pass, 200% font, 48dp targets (1 h)
 - [ ] 2.17 Rotation at the 3 points, the 3 log tags, greps for catch-alls and the word "trip" (1 h)
-- [ ] 2.17 Update the README (every feature, the API, tests, scope) and a permissions review: INTERNET only (1 h)
+- [ ] 2.17 Update the README (every feature, the API, tests, scope) and a permissions review: INTERNET, plus POST_NOTIFICATIONS for 2.16 and what WorkManager adds (1 h)
 - [ ] 2.17 Tag `final-demo`, attach the APK to a GitHub release (0.5 h)
 - [ ] 2.17 Final-deck check: 4–6 slides covering the brief's 5 points (1.5 h)
-- [ ] Rehearse the final demo twice, timed, with Spec 2's states-on-demand recipes and defense notes (1.5 h)
 - [ ] *(optional)* Draw the architecture and one data flow for the defense (0.5 h)
 - [ ] *(optional)* Write a short report, only if the course asks for one (1 h)
 
-**Done when:** every child 2.1-2.18 except the dropped 2.16 is ticked, the README covers the whole app, `final-demo` is tagged with its APK, and the demo has been rehearsed twice.
+**Done when:** the README covers the whole app and `final-demo` is tagged with its APK.
 
-**Top risk:** the map view (MapLibre) spills past Monday and squeezes 2.12-2.15.
-
-**Fallback:** whatever of 2.12-2.15 isn't working by **Thu 17 Dec** is dropped (2.15 first), and Friday-Sunday goes to 2.17 and the rehearsal. Never cut the README update or the rehearsal.
+## Week 10 — Mon 4 – Thu 7 Jan · Rehearse and present
+**Planned: 1.5 h**
+- [ ] Rehearse the final demo twice, timed, with Spec 2's states-on-demand recipes and defense notes (1.5 h)
+- [ ] **Thu 7 Jan: present the final**
 
 ## Re-plan when
 - The final date changes.

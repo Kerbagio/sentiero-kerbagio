@@ -368,7 +368,7 @@ Value formatting (pure helpers, nulls shown as "–"):
 | 2.13 | Edit journal | P3 (dropped 4th) | 2 h | todo | 2.10 |
 | 2.14 | Edit hike | P3 (dropped 3rd) | 4 h | todo | 2.3 |
 | 2.15 | Completed search | P3 (dropped 2nd) | 2 h | todo | 2.5 |
-| 2.16 | Evening-before reminder | P3 (dropped 1st) | 8 h | dropped 12 Dec | 2.6, 2.7, 2.14 |
+| 2.16 | Evening-before reminder | P3 (dropped 1st) | 8 h | dropped 12 Dec, back in scope 19 Dec | 2.6, 2.7, 2.14 |
 | 2.18 | Landmark map with trails (added 28 Nov) | P2+ (after `p2-complete`, before P3) | 12.5 h | done 12 Dec | 2.3, 2.5 |
 | 2.17 | Final hardening, demo rehearsal, release | all | 5 h | todo | everything built |
 
