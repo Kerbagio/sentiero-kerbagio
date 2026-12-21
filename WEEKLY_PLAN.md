@@ -206,6 +206,7 @@ No planned work was done this week. 2.1 had already been built on 14 Nov; 2.2-2.
 - [x] 2.20 Green top bar (P4) (1 h) *(Accept 1-2 checked on the phone over adb Tue 22 Dec: all five screens, the ⋮ menu and the Mark as done sheet, in light and dark; 94/94 JVM tests)*
 - [x] 2.18 Closable trail list on the Map tab, at your request *(checked on the phone over adb Tue 22 Dec: close and reopen, a trail opened while closed, Back, switching tabs, rotation; 94/94 JVM tests)*
 - [x] Bug fixes from a full check of the app, at your request: text left in the forgotten-item field, Undo after two deletes, the keyboard covering fields and results, a second copy of the app from a reminder, a crash when a tick can't be saved, TalkBack names *(checked on the phone over adb Tue 22 Dec on a throwaway hike, then deleted; the failed save by unit test only; 97/97 JVM tests)*
+- [x] 2.29 Winter and overnight packing lists, at your request (P4) *(Accept 1-3 checked on the phone over adb Tue 22 Dec with Hard, in light and dark, on a throwaway hike, then deleted; 101/101 JVM tests, RoomTripRepositoryTest 14/14 on the phone)*
 - [ ] 2.21 Settings: theme and units (P4) (3 h)
 - [ ] 2.22 A trail on each hike, database version 2 (P4) (6 h)
 - [ ] 2.23 Draw my own trail (P4) (6 h)

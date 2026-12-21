@@ -337,7 +337,7 @@ fun NavController.openTab(tab: Any) = navigate(tab) { popUpTo<Upcoming> { saveSt
 | Forecast | Forecast for %1$s · %2$s · Getting the forecast for %1$s… · %1$s to %2$s · Rain %3$s · Wind %4$s · UV %5$s · Forecast from Open-Meteo. Always check conditions before you go. |
 | Forecast states | Add an area to see the forecast. [Add area] · Forecast available from %1$s. · Couldn't load the forecast. · You're offline. · No forecast for this date yet. · [Retry] |
 | Chips | + %1$s · Add %1$s to the list (TalkBack) |
-| Form (2.9/2.14) | Packing list starts from · Last hike: %1$s (%2$d items) (plurals) · Last hike was deleted; started from basics. · Edit hike · Save changes · Changing difficulty doesn't change your list. |
+| Form (2.9/2.14/2.29) | Packing list starts from · Day-hike basics · Winter hike · Overnight hike · %1$s (%2$d) · Last hike: %1$s (%2$d items) (plurals) · Last hike was deleted; started from basics. · Edit hike · Save changes · Changing difficulty doesn't change your list. |
 | Same route | You hiked this on %1$s. · You hiked this on %1$s: "%2$s" |
 | Reminder | Remind me the evening before · We'll remind you %1$s, around 18:00 · Notifications are off for Sentiero. [Open settings] · Too late for a reminder |
 | Notification | Channel "Hike reminders" ("The evening-before packing reminder.") · Title "Tomorrow: %1$s" · "%d item left to pack." / "%d items left to pack." (plurals) · "Everything is packed." when 0 |
@@ -380,6 +380,7 @@ Value formatting (pure helpers, nulls shown as "–"):
 | 2.26 | Finish before dark (added 20 Dec) | P4 | 3 h | todo | 2.22 |
 | 2.27 | Where should I go (added 20 Dec) | P4 | 5 h | todo | 2.18 |
 | 2.28 | A better day (added 20 Dec) | P4 (dropped 1st) | 2.5 h | todo | 2.14, 2.16 |
+| 2.29 | Winter and overnight lists (added 22 Dec) | P4 | 1.5 h | built 22 Dec | 2.9 |
 | 2.17 | Final hardening, demo rehearsal, release | all | 5 h | todo | everything built |
 
 ## Dependency Graph
@@ -412,7 +413,7 @@ All ─▶ 2.17 Final hardening
   - The reminder is last because it is the most expensive P3 item (~8 h) with the most platform risk (permission, WorkManager, Doze).
   - It also needs every path that changes a trip to exist first: delete (2.7), Mark as done (2.6) and date edit (2.14). ENG-R6 makes TripRepository the only place that calls the scheduler.
 - **2.18 (landmark map) comes right after `p2-complete` and before P3** (added 28 Nov). It is a suggestion from the professor and earns marks, so the P3 drop order cuts polish before it. It is not built before P2, because the loop is the app's main idea and is worth more in the demo.
-- **P4 (2.20-2.28, added 20 Dec) comes after P3 and before 2.17.** 2.20 and 2.21 first, because every new screen uses them. Then 2.22, the riskiest part (a database migration), because 2.23-2.26 need it. 2.27 and 2.28 share the weather work and come last.
+- **P4 (2.20-2.28, added 20 Dec) comes after P3 and before 2.17.** 2.20 and 2.21 first, because every new screen uses them. Then 2.22, the riskiest part (a database migration), because 2.23-2.26 need it. 2.27 and 2.28 share the weather work and come last. 2.29 (added 22 Dec) stands alone and was built the day it was asked for.
 - **2.17 runs last but is not optional.** It is the demo rehearsal and the release.
 
 ---
@@ -744,7 +745,7 @@ fun suggest(daily: DailyForecast, labels: List<String>): List<String> {
 - **Last-hike chip data.** `HikeFormViewModel` (new mode) reads `observeCompleted().map { it.firstOrNull() }` (rule 3) into `lastHike: (id, routeName, totalCount)?`.
 - **"Packing list starts from" chips** in a `FlowRow`:
   - "Last hike: <route> (<n> items)" (plurals; the route ellipsized to 1 line) appears only when `lastHike != null` (rule 12).
-  - "Day-hike basics (N)" (Spec 1).
+  - "Day-hike basics (N)" (Spec 1), then "Winter hike (N)" and "Overnight hike (N)" (2.29).
   - Exactly one is selected. "Last hike" is preselected at first load when it exists (CEO-6).
 - **`createHike(…, source)`.** Inside one transaction:
   - `ListSource.LastHike(id)`: if that trip still exists, copy its forgotten items first in old order with `carriedOver = true`, then the rest in old order with `carriedOver = false` (rule 9).
@@ -1197,6 +1198,24 @@ Today "Plan this hike" fills in the form, but the hike forgets which trail it wa
 **Tests:** `BetterDayTest` +3 (the 50% boundary; the edges of the forecast; no drier day).
 
 **Effort:** 2.5 h.
+
+### 2.29 Winter and overnight lists (P4 · added 22 Dec)
+**Build**
+- `enum StartingList { DAY_HIKE, WINTER, OVERNIGHT }` in `domain/Templates.kt`. `templateFor(difficulty, list)` returns the chosen list, then the difficulty extras, with no item twice.
+- **Winter hike** follows the US National Park Service's winter essentials: waterproof boots, gaiters, traction, waterproof and warm clothing, spare dry clothes, a whistle and a map. Boots and a warm hat replace the trail shoes and the sun hat.
+- **Overnight hike** follows the Appalachian Trail Conservancy's backpacking checklist, for one night in a tent: shelter, sleep, cooking, water treatment, spare clothes and toiletries.
+- Items use names the forecast suggestions (rule 19) already recognise, so the app doesn't suggest a jacket that is on the list.
+- The form shows one chip per list after "Last hike". Exactly one is selected, and "Last hike" is still preselected when it exists (rule 12, CEO-6).
+- `ListSource.Template` carries the chosen list. A deleted last hike still falls back to the day-hike basics (T6). No database change: a list is only copied into the new hike.
+
+**Accept**
+1. With a difficulty picked, the chips show 10 / 20 / 25 items for Easy, 12 / 22 / 27 for Moderate and 14 / 23 / 28 for Hard.
+2. Picking Winter hike or Overnight hike and saving opens a hike with that list, in order.
+3. Tapping Last hike afterwards selects it again, and only it.
+
+**Tests:** `TemplatesTest` +3 (gear and sizes; no repeats; the forecast suggests nothing already listed) · `HikeFormViewModelTest` +1 · `RoomTripRepositoryTest` +1.
+
+**Effort:** 1.5 h.
 
 ### 2.17 Final hardening, demo rehearsal, release (all · D1, D8, D9, T11, R3-20, R3-25, R3-26)
 **Build / do**
