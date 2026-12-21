@@ -85,7 +85,8 @@ fun UpcomingScreen(
             if (state is UpcomingUiState.Content) {
                 ExtendedFloatingActionButton(
                     onClick = onNewHike,
-                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                    // Material hides this button's text from TalkBack, so the icon carries its name.
+                    icon = { Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.new_hike)) },
                     text = { Text(stringResource(R.string.new_hike)) },
                     // DESIGN.md: the FAB is the one filled primary action (Material defaults to primaryContainer).
                     containerColor = MaterialTheme.colorScheme.primary,
