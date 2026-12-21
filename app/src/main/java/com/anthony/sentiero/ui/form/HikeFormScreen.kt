@@ -27,6 +27,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -92,6 +93,7 @@ fun HikeFormScreen(
         topBar = {
             TopAppBar(
                 colors = sentieroTopBarColors(),
+        modifier = Modifier.imePadding(), // the form ends where the keyboard starts, so it can scroll to the results
                 title = { Text(stringResource(if (state.isEditing) R.string.edit_hike else R.string.new_hike)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {

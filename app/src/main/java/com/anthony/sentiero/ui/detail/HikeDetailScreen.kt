@@ -80,10 +80,9 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontStyle
 import java.time.LocalDate
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.union
-import androidx.compose.material3.ScaffoldDefaults
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
@@ -175,8 +174,8 @@ fun HikeDetailScreen(
     }
 
     Scaffold(
-        // Also leave room for the keyboard, so the "+ Add item" field at the bottom stays visible.
-        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.union(WindowInsets.ime),
+        // The screen ends where the keyboard starts, so the "+ Add item" field stays visible.
+        modifier = Modifier.imePadding(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             // Rule 4: only from the hike date, and never in journal mode. The screen's one filled action.
@@ -264,11 +263,9 @@ fun HikeDetailScreen(
             }
 
             is HikeDetailUiState.Content -> LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
-                    top = padding.calculateTopPadding(),
-                    bottom = padding.calculateBottomPadding() + 16.dp,
-                ),
+                // padding on the list itself: it ends above the Mark as done button, not behind it.
+                modifier = Modifier.fillMaxSize().padding(padding),
+                contentPadding = PaddingValues(bottom = 16.dp),
             ) {
                 item {
                     Column(Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp)) {
@@ -435,7 +432,8 @@ private fun AddAreaSheet(viewModel: HikeDetailViewModel, onDismiss: () -> Unit) 
         onDismissRequest = onDismiss, // dismissing writes nothing
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
-        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
+        // Scrolls, because five results don't fit above the keyboard.
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
             Text(
                 stringResource(R.string.add_area),
                 style = MaterialTheme.typography.titleLarge,
