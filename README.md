@@ -12,6 +12,7 @@ The demonstrated feature: **create a hike, complete its packing items, and see t
 - **New hike:** route name, a date from the Material 3 calendar, and a difficulty (Easy / Moderate / Hard). Save stays disabled until all three are set.
 - **Packing checklist:** each hike starts with 10, 12 or 14 items depending on its difficulty. Every tick is saved immediately, and "Packing · 3 of 12" shows the progress.
 - **Upcoming:** hikes sorted by date, each with its packing progress. Tap one to open it.
+- **Light and dark:** the app follows the phone's theme, with the same deep green top bar on every screen in both.
 - **Start from your last hike:** once a hike is completed, New hike offers "Last hike: <route> (N items)" next to "Day-hike basics", and picks it by default. The new list copies the last hike's items, unpacked, with whatever you forgot last time at the top, tagged **Forgot last time** in orange; those rows fade in with a short tint when the hike opens. If that hike was deleted in the meantime, the new hike starts from the basics and says so.
 - **Same route as before:** when an upcoming hike has the same route name as a completed one (any capitals or spaces), its detail shows "You hiked this on Sat 28 Nov" with the start of that hike's notes; tapping it opens that journal entry. With several, the most recent one is shown.
 - **Saved on the phone:** hikes and ticks are stored in a Room (SQLite) database, so they survive closing or force-stopping the app. Only the area search and the forecast need internet. The °C | °F choice is a small setting, so it is saved with Preferences DataStore instead.
@@ -78,7 +79,7 @@ Screens (Compose) → ViewModel (StateFlow) → Repository → DAO (Room) → se
 
 ## Next steps toward the final
 
-- **Look:** a green top bar, and settings for the theme (same as phone, light, dark) and the units
+- **Look:** settings for the theme (same as phone, light, dark) and the units
 - **Choose:** "Where should I go?" shows one day's forecast at every trail on the map, filtered by difficulty and hours; a planned hike with rain offers a drier day nearby
 - **Prepare:** a trail on each hike, picked from the map or drawn by hand, and an estimate of when you'd finish compared with sunset
 - **Remember:** your completed hikes on the map, and your progress on the Lebanon Mountain Trail

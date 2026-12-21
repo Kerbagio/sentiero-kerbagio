@@ -202,7 +202,7 @@ What each role means here:
 - Neutrals derive from cedar: every gray carries a little green so the screen reads as one material.
 - Dark surfaces step up through the `surface-container-*` levels for hierarchy instead of inverting light-mode grays.
 
-Contrast (WCAG AA, checked): body text 14.6:1 light / 14.4:1 dark; muted text 6.5:1 / 10.0:1; blaze text 5.1:1 / 10.7:1; text on the memory tag 10.2:1 / 7.2:1; outlines 3.8:1 / 5.6:1 against the surface.
+Contrast (WCAG AA, checked): body text 14.6:1 light / 14.4:1 dark; muted text 6.5:1 / 10.0:1; blaze text 5.1:1 / 10.7:1; text on the memory tag 10.2:1 / 7.2:1; outlines 3.8:1 / 5.6:1 against the surface; top bar text 10.3:1 / 7.2:1.
 
 ## Typography
 
@@ -245,7 +245,7 @@ Squared-off, like signage. Compose `Shapes`: extraSmall = `xs` (tags, checkboxes
 
 ## Components
 
-- **Top bar (2.20, planned):** deep cedar on every screen, so the app is recognized at a glance: `primary` with `on-primary` text and icons in light, `primary-container-dark` with `on-primary-container-dark` in dark. Flat, no shadow. It is the one large area of color; everything below it stays neutral.
+- **Top bar (2.20):** deep cedar on every screen, so the app is recognized at a glance: `primary` with `on-primary` text and icons in light, `primary-container-dark` with `on-primary-container-dark` in dark. Flat, no shadow. It is the one large area of color; everything below it stays neutral.
 - **Primary button / FAB:** filled `primary`. Pressed and focus use Material's ripple and state layers; disabled uses Material's 38% content opacity.
 - **List row (trip):** route name in `title`, difficulty as an outlined `label` tag, date in `body-small`, 3dp progress line. The whole row is the tap target.
 - **Checklist row:** Checkbox, label in `body`, ✕ delete at the end. Packed labels switch to `on-surface-variant`; no strike-through, so packed items stay easy to read.
