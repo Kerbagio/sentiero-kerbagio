@@ -29,6 +29,8 @@
 
     <!-- Trail map (2.18) -->
     <string name="map_heading">Hiking trails, north to south</string>
+    <string name="hide_trails">Hide the list</string>
+    <string name="show_trails">Show the list</string>
     <string name="grade_easy">Easy</string>
     <string name="grade_moderate">Moderate</string>
     <string name="grade_hard">Hard</string>

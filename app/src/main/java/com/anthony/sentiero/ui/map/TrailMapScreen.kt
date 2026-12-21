@@ -1,6 +1,7 @@
 // UI layer (screen): the Map tab. The map is on top and the same trails are rows below it, so every
 // trail also works offline and with TalkBack. Opening a trail swaps the rows for its details and
 // "Plan this hike"; the map above stays free to zoom and drag, which a modal sheet would block.
+// The rows can be closed, which leaves the screen to the map.
 package com.anthony.sentiero.ui.map
 
 import androidx.activity.compose.BackHandler
@@ -24,6 +25,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -37,6 +40,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -68,6 +74,8 @@ fun TrailMapScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val listState = rememberLazyListState() // kept here, so closing a trail returns to the same row
+    // Only this screen cares whether the list is open, so it isn't in the ViewModel. It survives rotation.
+    var listOpen by rememberSaveable { mutableStateOf(true) }
 
     // Back closes the trail first, then leaves the tab.
     BackHandler(enabled = state.selected != null, onBack = viewModel::dismiss)
@@ -94,7 +102,15 @@ fun TrailMapScreen(
             val below = Modifier.fillMaxWidth().weight(0.42f)
             val trail = state.selected
             if (trail == null) {
-                TrailList(state.trails, listState, onClick = viewModel::select, modifier = below)
+                TrailList(
+                    trails = state.trails,
+                    open = listOpen,
+                    onToggle = { listOpen = !listOpen },
+                    listState = listState,
+                    onClick = viewModel::select,
+                    // Closed, only its heading is left, and the map gets the rest of the height.
+                    modifier = if (listOpen) below else Modifier.fillMaxWidth(),
+                )
             } else {
                 TrailPanel(trail, onPlanHike = { onPlanHike(trail.id) }, onClose = viewModel::dismiss, modifier = below)
             }
@@ -149,21 +165,43 @@ private fun ColorKey(grades: List<TrailGrade>, modifier: Modifier) {
     }
 }
 
+/** The heading is always there and opens or closes the rows under it. */
 @Composable
-private fun TrailList(trails: List<Trail>, listState: LazyListState, onClick: (String) -> Unit, modifier: Modifier) {
-    LazyColumn(state = listState, modifier = modifier) {
-        item {
+private fun TrailList(
+    trails: List<Trail>,
+    open: Boolean,
+    onToggle: () -> Unit,
+    listState: LazyListState,
+    onClick: (String) -> Unit,
+    modifier: Modifier,
+) {
+    Column(modifier = modifier) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onToggle)
+                .heightIn(min = 56.dp)
+                .padding(horizontal = 16.dp),
+        ) {
             Text(
                 stringResource(R.string.map_heading),
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier
-                    .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)
-                    .semantics { heading() },
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
+            Icon(
+                if (open) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowUp,
+                contentDescription = stringResource(if (open) R.string.hide_trails else R.string.show_trails),
             )
         }
-        items(trails, key = { it.id }) { trail ->
-            TrailRow(trail, onClick = { onClick(trail.id) })
+        if (open) {
             HorizontalDivider()
+            LazyColumn(state = listState) {
+                items(trails, key = { it.id }) { trail ->
+                    TrailRow(trail, onClick = { onClick(trail.id) })
+                    HorizontalDivider()
+                }
+            }
         }
     }
 }

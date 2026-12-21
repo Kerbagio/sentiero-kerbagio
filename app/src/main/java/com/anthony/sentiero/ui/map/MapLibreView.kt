@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
@@ -204,6 +205,7 @@ fun MapLibreView(
 
         val shown = (selected?.let { listOf(it) } ?: trails).flatMap { it.segments.flatten() }
         if (shown.isEmpty()) return@LaunchedEffect
+        withFrameNanos {} // opening a trail can resize the map: fit the camera to the new size, not the old one
         val edge = with(density) { (if (selected == null) 24.dp else 48.dp).roundToPx() }
         val colorKey = with(density) { 40.dp.roundToPx() } // keep Start clear of the color key on top
         val camera = fit(shown, edge, top = edge + colorKey)
