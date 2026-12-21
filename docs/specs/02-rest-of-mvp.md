@@ -881,6 +881,7 @@ fun Landmark.toArea(): Area = Area(areaLabel(name, region, "Lebanon"), latitude,
 - **Rules** (`domain/Trails.kt`): `trailGrade` = Shenandoah National Park's formula, √(climb ft × 2 × miles): Easy under 100, Moderate under 150, Hard under 200, else Very hard. `walkingMinutes` = 15 min per km + 10 min per 100 m of climb, to the nearest half hour. `trailMiddle` places the hiker. A gap in the data counts as a straight line and is drawn dotted.
 - **Opening a trail** (hiker, line or row): the others turn pale, Start and Finish badges with names, direction arrows, and a panel with distance, time, climb, descent and **Plan this hike**, which fills in the name, difficulty (Very hard starts from the Hard list) and the area of the village at the start.
 - Still out: elevation profiles, location, live navigation.
+- **Changed 22 Dec at your request:** the heading above the rows closes and opens the list, so the map can take the whole screen. The choice is `rememberSaveable` in the screen (week 6 slides), so it survives rotation and switching tabs. Opening a trail shows its panel either way.
 - **Accept now:** (a) all trails show in their colors with both ends and a hiker, and the color key names the colors; (b) tapping a hiker, a line and a row each open that trail with Start and Finish, and the map still zooms and drags; (c) **Plan this hike** opens a filled-in form; (d) 4, 5, 6, 7 and 8 below still hold, with "trail" for "spot".
 - **Tests now:** `TrailRulesTest` ×5, `TrailDataTest` ×4, `TrailMapViewModelTest` ×2, `HikeFormViewModelTest` +1.
 

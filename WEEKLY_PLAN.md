@@ -204,6 +204,7 @@ No planned work was done this week. 2.1 had already been built on 14 Nov; 2.2-2.
 - [x] 2.16 Evening-before reminder (P3) (8 h) *(Accept 1-6 checked on the phone (Android 14) over adb Sat 19 Dec in a temporary copy of the app with an adjustable clock; Mark as done and date moves covered by RoomTripRepositoryTest; found and fixed: Open settings appeared under the navigation bar; Accept 7, Android 8-12, not checked: no such device; 19/19 tests on the phone, 92/92 JVM tests)*
 - [x] 2.19 Share hike (P3, added 20 Dec) (1 h) *(Accept 1 and 3 checked on the phone over adb Sun 20 Dec, with and without an area, on a throwaway hike, then deleted; the empty list is covered by ShareHikeTest; 94/94 JVM tests)*
 - [x] 2.20 Green top bar (P4) (1 h) *(Accept 1-2 checked on the phone over adb Tue 22 Dec: all five screens, the ⋮ menu and the Mark as done sheet, in light and dark; 94/94 JVM tests)*
+- [x] 2.18 Closable trail list on the Map tab, at your request *(checked on the phone over adb Tue 22 Dec: close and reopen, a trail opened while closed, Back, switching tabs, rotation; 94/94 JVM tests)*
 - [ ] 2.21 Settings: theme and units (P4) (3 h)
 - [ ] 2.22 A trail on each hike, database version 2 (P4) (6 h)
 - [ ] 2.23 Draw my own trail (P4) (6 h)
