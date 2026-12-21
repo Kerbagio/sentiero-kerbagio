@@ -92,8 +92,9 @@ class MarkDoneViewModel(
 
     /** Saves the draft; a second tap while saving does nothing (one completion, one snackbar). */
     fun save(markDone: Boolean) {
+        if (!_ui.value.loaded || _ui.value.isSaving) return
+        onAddForgotten() // text still in the add field counts, even without Done on the keyboard
         val ui = _ui.value
-        if (!ui.loaded || ui.isSaving) return
         _ui.update { it.copy(isSaving = true, saveFailed = false) }
         viewModelScope.launch {
             try {
@@ -139,7 +140,8 @@ class MarkDoneViewModel(
             hasChanges = new.notes != savedNotes ||
                 new.forgottenIds() != savedForgotten ||
                 new.removedIds.isNotEmpty() ||
-                new.rows.any { it.isNew },
+                new.rows.any { it.isNew } ||
+                new.addText.isNotBlank(),
         )
     }
 

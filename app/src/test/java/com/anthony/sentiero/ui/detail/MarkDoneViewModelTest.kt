@@ -2,7 +2,7 @@
 // Card: protects=the sheet opens from what was saved, "Discard your notes?" appears only after an
 // edit, and a failed save keeps the draft; fails_when=the sheet opens empty, closing always asks,
 // or a failure loses the typed notes; a typed duplicate adds a copy, or ✕ shows on the list's own
-// items; no_claim=the sheet's look and the dismiss gestures (phone)
+// items, or text left in the add field is lost on Save; no_claim=the sheet's look and the dismiss gestures (phone)
 package com.anthony.sentiero.ui.detail
 
 import android.database.sqlite.SQLiteException
@@ -132,5 +132,22 @@ class MarkDoneViewModelTest {
         val draft = repo.savedJournals.single().first
         assertEquals(setOf("map"), draft.removedIds)
         assertTrue(draft.added.isEmpty())
+    }
+
+    @Test
+    fun textLeftInTheAddFieldIsSavedAndCountsAsAChange() = runTest(dispatcher) {
+        val repo = repo()
+        val vm = MarkDoneViewModel("hike", repo)
+        vm.start()
+        advanceUntilIdle()
+
+        vm.onAddTextChange("Headlamp") // typed, but Done was never pressed
+        assertTrue(vm.ui.value.hasChanges) // so closing asks "Discard your notes?"
+
+        vm.save(markDone = true)
+        advanceUntilIdle()
+        val added = repo.savedJournals.single().first.added.single()
+        assertEquals("Headlamp", added.label)
+        assertTrue(added.forgotten)
     }
 }
