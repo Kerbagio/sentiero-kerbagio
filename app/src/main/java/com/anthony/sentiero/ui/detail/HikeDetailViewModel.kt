@@ -48,6 +48,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.io.IOException
 import java.time.Clock
 import java.time.LocalDate
 import java.time.ZonedDateTime
@@ -138,7 +139,13 @@ class HikeDetailViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Units.METRIC)
 
     fun onUnitsChange(units: Units) {
-        viewModelScope.launch { unitsPreference.set(units) } // DataStore writes are suspend
+        viewModelScope.launch {
+            try {
+                unitsPreference.set(units) // DataStore writes are suspend
+            } catch (e: IOException) {
+                _events.send(HikeDetailEvent.SaveFailed)
+            }
+        }
     }
 
     // Only the screen can ask Android these, so it reports them here (2.16).
@@ -274,7 +281,13 @@ class HikeDetailViewModel(
 
     /** [checked] is the checkbox's new value: we save it as-is, never "flip what we had". */
     fun onTick(itemId: String, checked: Boolean) {
-        viewModelScope.launch { repo.setPacked(itemId, checked) }
+        viewModelScope.launch {
+            try {
+                repo.setPacked(itemId, checked)
+            } catch (e: SQLiteException) {
+                _events.send(HikeDetailEvent.SaveFailed) // the checkbox keeps showing what is saved
+            }
+        }
     }
 
     // The "+ Add item" text lives here so it survives rotation and stays if a save fails.

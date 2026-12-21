@@ -3,9 +3,10 @@
 // Card: protects=absolute tick writes, last tap wins (CEO T7), and the forecast panel's states
 // (offline Error → Retry → Content, no row, journal mode never fetches) and the saved °C | °F choice;
 // fails_when=the ViewModel computes `!current`, offline shows the generic error, Retry stays stuck,
-// a completed hike calls the API, or switching units is not saved or changes the chips; no_claim=Room write ordering and real network timing (fakes)
+// a completed hike calls the API, a failed tick or units change crashes the app, or switching units is not saved or changes the chips; no_claim=Room write ordering and real network timing (fakes)
 package com.anthony.sentiero.ui.detail
 
+import android.database.sqlite.SQLiteException
 import com.anthony.sentiero.domain.Area
 import com.anthony.sentiero.domain.DailyForecast
 import com.anthony.sentiero.domain.Difficulty
@@ -18,6 +19,7 @@ import com.anthony.sentiero.fakes.FakeUnitsPreference
 import com.anthony.sentiero.fakes.FakeWeatherRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -28,6 +30,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
+import java.io.IOException
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -136,5 +139,28 @@ class HikeDetailViewModelTest {
         assertEquals(Units.METRIC, viewModel.units.value)
         assertEquals(listOf("Rain jacket", "Dry bag"), chipsInFahrenheit)
         assertEquals(chipsInFahrenheit, viewModel.suggestions.value)
+    }
+
+    @Test
+    fun aFailedTickSaysSoInsteadOfCrashing() = runTest(dispatcher) {
+        val repo = FakeTripRepository().apply { setPackedFailure = SQLiteException("disk full") }
+        val viewModel = HikeDetailViewModel("hike", repo, FakeWeatherRepository(), clock, FakeUnitsPreference())
+
+        viewModel.onTick("water", checked = true)
+        advanceUntilIdle()
+
+        assertEquals(HikeDetailEvent.SaveFailed, viewModel.events.first())
+        assertEquals(false, repo.items.value.single().isPacked)
+    }
+
+    @Test
+    fun aFailedUnitsChangeSaysSoInsteadOfCrashing() = runTest(dispatcher) {
+        val units = FakeUnitsPreference().apply { failure = IOException("disk full") }
+        val viewModel = HikeDetailViewModel("hike", FakeTripRepository(), FakeWeatherRepository(), clock, units)
+
+        viewModel.onUnitsChange(Units.IMPERIAL)
+        advanceUntilIdle()
+
+        assertEquals(HikeDetailEvent.SaveFailed, viewModel.events.first())
     }
 }

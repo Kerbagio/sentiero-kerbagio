@@ -10,7 +10,12 @@ import kotlinx.coroutines.flow.StateFlow
 class FakeUnitsPreference(initial: Units = Units.METRIC) : UnitsPreference {
     private val _units = MutableStateFlow(initial)
     override val units: StateFlow<Units> = _units
+
+    /** Set it to make saving fail, like a full disk. */
+    var failure: Exception? = null
+
     override suspend fun set(units: Units) {
+        failure?.let { throw it }
         _units.value = units
     }
 }

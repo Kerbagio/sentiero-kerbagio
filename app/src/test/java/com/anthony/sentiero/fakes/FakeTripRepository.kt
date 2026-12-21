@@ -54,7 +54,11 @@ class FakeTripRepository(
         hike.value = hike.value?.copy(area = area)
     }
 
+    /** Set it to make the next ticks fail, like a full disk. */
+    var setPackedFailure: Exception? = null
+
     override suspend fun setPacked(itemId: String, packed: Boolean) {
+        setPackedFailure?.let { throw it }
         setPackedCalls += itemId to packed
         items.value = items.value.map { if (it.id == itemId) it.copy(isPacked = packed) else it }
     }
