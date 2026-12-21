@@ -58,6 +58,7 @@ import java.time.Instant
 import java.time.ZoneOffset
 import androidx.compose.ui.res.stringResource
 import com.anthony.sentiero.R
+import com.anthony.sentiero.ui.components.sentieroTopBarColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -90,6 +91,7 @@ fun HikeFormScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
+                colors = sentieroTopBarColors(),
                 title = { Text(stringResource(if (state.isEditing) R.string.edit_hike else R.string.new_hike)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {

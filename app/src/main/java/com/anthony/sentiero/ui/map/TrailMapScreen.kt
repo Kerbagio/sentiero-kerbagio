@@ -54,6 +54,7 @@ import com.anthony.sentiero.domain.TrailGrade
 import com.anthony.sentiero.domain.trailGrade
 import com.anthony.sentiero.domain.trailLengthKm
 import com.anthony.sentiero.domain.walkingMinutes
+import com.anthony.sentiero.ui.components.sentieroTopBarColors
 import com.anthony.sentiero.ui.theme.LightColors
 import com.anthony.sentiero.ui.theme.color
 import java.util.Locale
@@ -74,12 +75,12 @@ fun TrailMapScreen(
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = sentieroTopBarColors(),
                 title = {
                     Column {
                         Text(
                             stringResource(R.string.app_full_name),
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(stringResource(R.string.tab_map), style = MaterialTheme.typography.headlineSmall)
                     }

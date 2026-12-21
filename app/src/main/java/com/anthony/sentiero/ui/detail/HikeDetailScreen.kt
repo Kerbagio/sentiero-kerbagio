@@ -64,6 +64,7 @@ import com.anthony.sentiero.R
 import com.anthony.sentiero.domain.PackingItem
 import com.anthony.sentiero.ui.components.AreaSearchField
 import com.anthony.sentiero.ui.components.MemoryTag
+import com.anthony.sentiero.ui.components.sentieroTopBarColors
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.layout.Box
@@ -191,6 +192,7 @@ fun HikeDetailScreen(
         },
         topBar = {
             TopAppBar(
+                colors = sentieroTopBarColors(),
                 title = {},
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -267,7 +269,7 @@ fun HikeDetailScreen(
                 ),
             ) {
                 item {
-                    Column(Modifier.padding(horizontal = 16.dp)) {
+                    Column(Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp)) {
                         Text(s.title, style = MaterialTheme.typography.headlineMedium)
                         Text(
                             s.subtitle,

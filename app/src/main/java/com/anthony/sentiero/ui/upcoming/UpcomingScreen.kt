@@ -47,6 +47,7 @@ import com.anthony.sentiero.ui.RelativeDay
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import com.anthony.sentiero.R
+import com.anthony.sentiero.ui.components.sentieroTopBarColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,12 +67,12 @@ fun UpcomingScreen(
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = sentieroTopBarColors(),
                 title = {
                     Column {
                         Text(
                             stringResource(R.string.app_full_name),
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(stringResource(R.string.upcoming_title), style = MaterialTheme.typography.headlineSmall)
                     }

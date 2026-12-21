@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.anthony.sentiero.R
 import com.anthony.sentiero.ui.components.MemoryTag
+import com.anthony.sentiero.ui.components.sentieroTopBarColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -57,12 +58,12 @@ fun CompletedScreen(
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = sentieroTopBarColors(),
                 title = {
                     Column {
                         Text(
                             stringResource(R.string.app_full_name),
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(stringResource(R.string.tab_completed), style = MaterialTheme.typography.headlineSmall)
                     }
