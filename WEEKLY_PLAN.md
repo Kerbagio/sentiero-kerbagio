@@ -224,6 +224,12 @@ No planned work was done this week. 2.1 had already been built on 14 Nov; 2.2-2.
 - [ ] 2.26 Finish before dark (P4) (3 h)
 - [ ] 2.27 Where should I go (P4) (5 h)
 - [ ] 2.28 A better day (P4) (2.5 h)
+- [ ] 2.17 Five bugs left from the 22 Dec check of the app (found by reading the code, so reproduce each one first; not counted in the hours above):
+  - [ ] Unsaved journal notes and a half-filled hike form are lost if Android closes the app in the background: keep them in `SavedStateHandle` (`MarkDoneViewModel`, `HikeFormViewModel`)
+  - [ ] The forecast stays on yesterday's when a hike's page is left open overnight: check the date again on resume (`HikeDetailViewModel`)
+  - [ ] With only the "Hike reminders" category turned off, the app still promises a reminder: `canNotify` should check the channel too (`Notifications.kt`)
+  - [ ] After moving to a new phone, reminders look on but never arrive: schedule them again at app start, or leave the database out of the backup (`AndroidManifest.xml`)
+  - [ ] With the phone sideways, an open trail's numbers may get squeezed out (`TrailMapScreen.kt`)
 - [ ] 2.17 Accessibility: 10-minute TalkBack pass, 200% font, 48dp targets (1 h)
 - [ ] 2.17 Rotation at the 3 points, the 3 log tags, greps for catch-alls and the word "trip" (1 h)
 - [ ] 2.17 Update the README (every feature, screenshots, the API, tests, scope) and a permissions review: INTERNET, plus POST_NOTIFICATIONS for 2.16 and what WorkManager adds (1 h)
