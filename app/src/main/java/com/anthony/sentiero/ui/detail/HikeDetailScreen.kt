@@ -75,6 +75,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontStyle
@@ -152,9 +153,10 @@ fun HikeDetailScreen(
         }
     }
 
-    // Each event from the ViewModel becomes one snackbar.
+    // Each event from the ViewModel becomes one snackbar. collectLatest closes the old one when a new
+    // event arrives, so Undo always belongs to the item deleted last.
     LaunchedEffect(Unit) {
-        viewModel.events.collect { event ->
+        viewModel.events.collectLatest { event ->
             when (event) {
                 is HikeDetailEvent.Deleted -> {
                     val result = snackbarHostState.showSnackbar(
