@@ -23,6 +23,7 @@ import com.anthony.sentiero.domain.JournalSource
 import com.anthony.sentiero.domain.ListSource
 import com.anthony.sentiero.domain.PackingItem
 import com.anthony.sentiero.domain.ReminderContent
+import com.anthony.sentiero.domain.StartingList
 import com.anthony.sentiero.domain.reminderAt
 import com.anthony.sentiero.domain.templateFor
 import com.anthony.sentiero.reminder.ReminderScheduler
@@ -72,7 +73,8 @@ class RoomTripRepository(
             // Read the source inside the transaction, so it can't be deleted halfway through the copy.
             val copied = (source as? ListSource.LastHike)?.let { copyOf(it.tripId, trip.id) }
             val fellBack = source is ListSource.LastHike && copied == null
-            val items = copied ?: templateFor(difficulty).mapIndexed { index, label ->
+            val list = (source as? ListSource.Template)?.list ?: StartingList.DAY_HIKE
+            val items = copied ?: templateFor(difficulty, list).mapIndexed { index, label ->
                 ChecklistItemEntity(tripId = trip.id, label = label, position = index)
             }
             tripDao.insertTrip(trip)

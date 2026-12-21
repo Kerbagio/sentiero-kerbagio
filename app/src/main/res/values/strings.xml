@@ -98,8 +98,10 @@
     <string name="date_not_set">Not set</string>
     <string name="difficulty">Difficulty</string>
     <string name="list_starts_from">Packing list starts from</string>
-    <string name="template_basics">Day-hike basics</string>
-    <string name="template_basics_count">Day-hike basics (%d)</string>
+    <string name="list_day_hike">Day-hike basics</string>
+    <string name="list_winter">Winter hike</string>
+    <string name="list_overnight">Overnight hike</string>
+    <string name="list_with_count">%1$s (%2$d)</string>
     <!-- 2.9: the route is cut to one line, the count after it always shows -->
     <string name="last_hike_chip">Last hike: %1$s</string>
     <plurals name="last_hike_items">

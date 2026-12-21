@@ -2,7 +2,8 @@
 // Card: protects=typed-but-unpicked area text never becomes an area, and a picked area is saved
 // (DR-2D, rule 17); "Last hike" is preselected when a completed hike exists and Save copies it
 // (CEO-6, rule 3); a trail from the map fills in the name, difficulty and area (2.18); Edit hike prefills
-// the stored hike and saves its area unchanged (2.14); fails_when=the typed text is saved as an area, the picked area is lost, the
+// the stored hike and saves its area unchanged (2.14); a tapped starting list replaces "Last hike" and is
+// the one saved (2.29); fails_when=the typed text is saved as an area, the picked area is lost, the
 // basics chip stays selected, Save ignores the selected chip, or editing creates a hike or drops the area;
 // no_claim=Room writes the three columns (instrumented tests cover the database)
 package com.anthony.sentiero.ui.form
@@ -14,6 +15,7 @@ import com.anthony.sentiero.domain.ListSource
 import com.anthony.sentiero.domain.Difficulty
 import com.anthony.sentiero.domain.Place
 import com.anthony.sentiero.domain.PlaceSearchResult
+import com.anthony.sentiero.domain.StartingList
 import com.anthony.sentiero.fakes.FakeTrailRepository
 import com.anthony.sentiero.fakes.FakeTripRepository
 import com.anthony.sentiero.fakes.FakeWeatherRepository
@@ -129,5 +131,25 @@ class HikeFormViewModelTest {
         assertEquals(listOf(stored.copy(difficulty = Difficulty.HARD)), repo.updatedHikes)
         assertEquals(emptyList<Area?>(), repo.createdAreas) // nothing was created
         assertEquals("hike", saved?.id)
+    }
+
+    @Test
+    fun aTappedStartingListReplacesLastHikeAndIsSaved() = runTest(dispatcher) {
+        val chouf = Hike("chouf", "Chouf Cedars Loop", LocalDate.of(2026, 11, 22), Difficulty.EASY)
+        val repo = FakeTripRepository()
+        repo.completed.value = listOf(CompletedSummary(chouf, totalCount = 10, forgottenCount = 0, firstForgotten = null))
+        val viewModel = HikeFormViewModel(repo, FakeWeatherRepository(), FakeTrailRepository())
+        advanceUntilIdle()
+
+        viewModel.onStartingListPicked(StartingList.OVERNIGHT)
+        viewModel.onLastHikePicked()
+        assertEquals(true, viewModel.uiState.value.startsFromLastHike) // back to the last hike
+        viewModel.onStartingListPicked(StartingList.WINTER)
+        assertEquals(false, viewModel.uiState.value.startsFromLastHike)
+
+        viewModel.fillRequiredFields()
+        viewModel.save {}
+        advanceUntilIdle()
+        assertEquals(listOf<ListSource>(ListSource.Template(StartingList.WINTER)), repo.createdSources)
     }
 }

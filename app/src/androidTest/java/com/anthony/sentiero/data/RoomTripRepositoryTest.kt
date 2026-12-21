@@ -3,6 +3,7 @@
 // Card: protects=append and Undo (2.1); the Mark-as-done save is complete and all-or-nothing, and
 // Undo keeps the journal (2.6, T3, rule 5); a list started from the last hike puts its forgotten items
 // first, unpacked, with fresh flags, and a deleted source falls back to the template (2.9, rule 9, T6);
+// a chosen starting list is the one saved, in its order (2.29);
 // Edit journal keeps completedAt and removes only rows added after the hike (2.13, ENG-R10);
 // Edit hike changes the details and clears the area, and leaves the list untouched (2.14, answer 3);
 // the reminder follows every change to its hike: on, off, date edit, delete, Mark as done (2.16, ENG-R6);
@@ -19,6 +20,7 @@ import com.anthony.sentiero.domain.Area
 import com.anthony.sentiero.domain.Difficulty
 import com.anthony.sentiero.domain.JournalDraft
 import com.anthony.sentiero.domain.ListSource
+import com.anthony.sentiero.domain.StartingList
 import com.anthony.sentiero.domain.templateFor
 import com.anthony.sentiero.domain.NewItem
 import com.anthony.sentiero.domain.ReminderContent
@@ -204,6 +206,18 @@ class RoomTripRepositoryTest {
         assertEquals(List(3) { true } + List(rest.size) { false }, copy.map { it.carriedOver })
         assertTrue(copy.none { it.isPacked || it.forgotten || it.addedAfterHike })
         assertEquals(old.size + 1, db.checklistDao().getItems(chouf).size) // the source is untouched
+    }
+
+    @Test
+    fun aChosenStartingListIsSavedInOrder() = runTest {
+        val source = ListSource.Template(StartingList.OVERNIGHT)
+        val result = repo.createHike("Qadisha Valley", LocalDate.of(2027, 5, 8), Difficulty.MODERATE, source = source)
+
+        assertFalse(result.fellBackToTemplate)
+        assertEquals(
+            templateFor(Difficulty.MODERATE, StartingList.OVERNIGHT),
+            db.checklistDao().getItems(result.id).map { it.label },
+        )
     }
 
     @Test

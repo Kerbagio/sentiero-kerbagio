@@ -54,6 +54,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.anthony.sentiero.domain.Difficulty
+import com.anthony.sentiero.domain.StartingList
 import com.anthony.sentiero.domain.label
 import com.anthony.sentiero.domain.templateFor
 import com.anthony.sentiero.ui.components.AreaSearchField
@@ -184,7 +185,7 @@ fun HikeFormScreen(
 
             if (!state.isEditing) { // an existing hike already has its list
                 Text(stringResource(R.string.list_starts_from), style = MaterialTheme.typography.labelLarge)
-                ListSourceChips(state, onPick = viewModel::onListSourcePicked)
+                ListSourceChips(state, viewModel::onLastHikePicked, viewModel::onStartingListPicked)
             }
 
             Button(
@@ -222,17 +223,18 @@ fun HikeFormScreen(
 }
 
 /**
- * "Packing list starts from": the last hike (only when one is completed, rule 12) or the
- * difficulty template. Exactly one is selected; a long route name is cut to one line, the count stays.
+ * "Packing list starts from": the last hike (only when one is completed, rule 12) or one of the
+ * starting lists (2.29), with its item count once a difficulty is picked. Exactly one is selected;
+ * a long route name is cut to one line, the count stays.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ListSourceChips(state: HikeFormUiState, onPick: (Boolean) -> Unit) {
+private fun ListSourceChips(state: HikeFormUiState, onLastHike: () -> Unit, onList: (StartingList) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         state.lastHike?.let { last ->
             FilterChip(
                 selected = state.startsFromLastHike,
-                onClick = { onPick(true) },
+                onClick = onLastHike,
                 label = {
                     Row {
                         Text(
@@ -246,16 +248,21 @@ private fun ListSourceChips(state: HikeFormUiState, onPick: (Boolean) -> Unit) {
                 },
             )
         }
-        val count = state.difficulty?.let { templateFor(it).size }
-        FilterChip(
-            selected = !state.startsFromLastHike,
-            onClick = { onPick(false) },
-            label = {
-                Text(
-                    if (count == null) stringResource(R.string.template_basics)
-                    else stringResource(R.string.template_basics_count, count)
-                )
-            },
-        )
+        StartingList.entries.forEach { list ->
+            val name = stringResource(list.nameRes)
+            val count = state.difficulty?.let { templateFor(it, list).size }
+            FilterChip(
+                selected = !state.startsFromLastHike && state.startingList == list,
+                onClick = { onList(list) },
+                label = { Text(if (count == null) name else stringResource(R.string.list_with_count, name, count)) },
+            )
+        }
     }
 }
+
+private val StartingList.nameRes: Int
+    get() = when (this) {
+        StartingList.DAY_HIKE -> R.string.list_day_hike
+        StartingList.WINTER -> R.string.list_winter
+        StartingList.OVERNIGHT -> R.string.list_overnight
+    }

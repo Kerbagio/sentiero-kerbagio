@@ -25,12 +25,12 @@ interface TripRepository {
 
     /**
      * Saves the hike (with its [area], if one was picked) and its starting packing list together:
-     * the difficulty template, or a copy of the hike in [source] (rule 9). If that hike is gone,
-     * the template is used and the result says so.
+     * the starting list in [source], or a copy of the hike in it (rule 9). If that hike is gone,
+     * the day-hike basics are used and the result says so.
      */
     suspend fun createHike(
         routeName: String, date: LocalDate, difficulty: Difficulty,
-        area: Area? = null, source: ListSource = ListSource.Template,
+        area: Area? = null, source: ListSource = ListSource.Template(),
     ): CreateResult
 
     /**
