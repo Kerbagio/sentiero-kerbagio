@@ -5,6 +5,14 @@ Android Development final project, topic 8.
 
 **For:** people who plan and pack for their own day hikes.
 
+<p align="center">
+  <img src="docs/screenshots/upcoming.png" width="32%" alt="Upcoming hikes, each with its packing progress">
+  <img src="docs/screenshots/detail.png" width="32%" alt="A hike with its weather forecast and packing list. Two items are tagged Forgot last time">
+  <img src="docs/screenshots/completed.png" width="32%" alt="Completed hikes with their notes and what was forgotten">
+</p>
+
+The pictures show demo hikes.
+
 ## What works now
 
 The demonstrated feature: **create a hike, complete its packing items, and see the saved trip detail.**
@@ -13,7 +21,7 @@ The demonstrated feature: **create a hike, complete its packing items, and see t
 - **Packing checklist:** each hike starts from a list you choose: **Day-hike basics** (10, 12 or 14 items depending on the difficulty), **Winter hike** (20 to 23) or **Overnight hike** (25 to 28). Every tick is saved immediately, and "Packing · 3 of 12" shows the progress.
 - **Upcoming:** hikes sorted by date, each with its packing progress. Tap one to open it.
 - **Light and dark:** the app follows the phone's theme, with the same deep green top bar on every screen in both.
-- **Start from your last hike:** once a hike is completed, New hike offers "Last hike: <route> (N items)" next to these lists, and picks it by default. The new list copies the last hike's items, unpacked, with whatever you forgot last time at the top, tagged **Forgot last time** in orange; those rows fade in with a short tint when the hike opens. If that hike was deleted in the meantime, the new hike starts from the basics and says so.
+- **Start from your last hike:** once a hike is completed, New hike offers "Last hike: Chouf Cedars Loop (14 items)" next to these lists, and picks it by default. The new list copies the last hike's items, unpacked, with whatever you forgot last time at the top, tagged **Forgot last time** in orange; those rows fade in with a short tint when the hike opens. If that hike was deleted in the meantime, the new hike starts from the basics and says so.
 - **Same route as before:** when an upcoming hike has the same route name as a completed one (any capitals or spaces), its detail shows "You hiked this on Sat 28 Nov" with the start of that hike's notes; tapping it opens that journal entry. With several, the most recent one is shown.
 - **Saved on the phone:** hikes and ticks are stored in a Room (SQLite) database, so they survive closing or force-stopping the app. Only the area search and the forecast need internet. The °C | °F choice is a small setting, so it is saved with Preferences DataStore instead.
 - Since the midterm: you can add your own items, and delete items with Undo.
